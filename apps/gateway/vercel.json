@@ -1,0 +1,1 @@
+{"rewrites":[{"source":"/v1/:path*","destination":"/api/kairo?route=:path*"}]}

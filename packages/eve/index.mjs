@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+const randomUUID = () => globalThis.crypto.randomUUID()
 
 const modes = new Set(['DEMO', 'LIVE'])
 const access = new Set(['PUBLIC', 'GUEST', 'OWNED', 'WATCH_ONLY'])

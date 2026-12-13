@@ -98,7 +98,7 @@ export function priceSpot(request: QuoteRequest, data: MarketData, now: number) 
   if (!Number.isInteger(request.slippageBps) || request.slippageBps < 0 || request.slippageBps > 1_000) {
     throw new DemoError(400, 'INVALID_SLIPPAGE', 'Slippage tolerance must be 0–1000 basis points.')
   }
-  if (!data || typeof data.source !== 'string' || !data.source.trim() || !URL.canParse(data.sourceUrl)) {
+  if (!data || typeof data.source !== 'string' || !data.source.trim() || !/^https:\/\/[a-z0-9.-]+\//i.test(data.sourceUrl) && !(typeof URL.canParse === 'function' && URL.canParse(data.sourceUrl))) {
     throw new DemoError(422, 'INVALID_MARKET_DATA', 'The source must provide an attribution URL.')
   }
   const source = new URL(data.sourceUrl)

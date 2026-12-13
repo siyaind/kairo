@@ -6,7 +6,7 @@ import { api, errorText, money, percent, type Candle, type Feed, type Market } f
 import { Action, Card, DataSource, Icon, IconButton, Status, T, styles, useColors } from './design'
 
 export function useMarkets(page=1) {
-  return useQuery({queryKey:['public-markets',page],queryFn:({signal})=>api<Feed<Market>>('/markets?page='+page,{signal}),staleTime:30000,retry:false})
+  return useQuery({queryKey:['public-markets',page],queryFn:({signal})=>api<Feed<Market>>('/markets?page='+page,{signal}),staleTime:30000,refetchInterval:60000,retry:false})
 }
 function sourceName(feed:Feed<unknown>){return typeof feed.attribution==='string'?feed.attribution:'Data by CoinGecko'}
 export function MarketRow({market,onPress}:{market:Market;onPress:()=>void}) {

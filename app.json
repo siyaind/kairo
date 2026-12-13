@@ -6,7 +6,8 @@
         "foregroundImage": "./docs/build-package/branding/KAIRO-adaptive-foreground.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.kairo",
+      "package": "app.kairo.seeker",
+      "versionCode": 2,
       "predictiveBackGestureEnabled": false
     },
     "experiments": {
@@ -17,7 +18,8 @@
     "ios": {
       "icon": "./docs/build-package/branding/KAIRO-app-icon.png"
     },
-    "name": "Kairo",
+    "name": "KAIRO",
+    "version": "0.2.0",
     "orientation": "portrait",
     "plugins": [
       [
@@ -39,6 +41,9 @@
         }
       ],
       "expo-status-bar",
+      "expo-secure-store",
+      "./plugins/withKairo",
+      ["expo-camera",{"recordAudioAndroid":false,"barcodeScannerEnabled":true}],
       "expo-font"
     ],
     "scheme": "kairo",

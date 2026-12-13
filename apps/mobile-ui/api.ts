@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store'
-import { Platform } from 'react-native'
+import { practice } from './device'
 
 export type Mode = 'DEMO' | 'LIVE'
 export type ThemeName = 'dark' | 'light'
@@ -27,7 +27,9 @@ export type Quote = {
   grossOutputBaseUnits: string; feeBaseUnits: string; impactBaseUnits: string
 }
 export type Receipt = { receiptId: string; status: 'SIMULATED'; type: string; createdAt: string }
-const origin = process.env.EXPO_PUBLIC_API_URL ?? (__DEV__ ? Platform.OS === 'android' ? 'http://10.0.2.2:3100' : 'http://127.0.0.1:3100' : '')
+export const gateway='https://kairo-seeker-api.vercel.app'
+const origin = process.env.EXPO_PUBLIC_API_URL || gateway
+export const portable = origin===gateway
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly code: string) { super(message) }
 }
@@ -49,7 +51,7 @@ export async function api<T>(path: string, options: { token?: string; body?: unk
   if (options.signal?.aborted) controller.abort()
   const timeout = setTimeout(abort, 20000)
   try {
-    const response = await fetch(validatedOrigin() + '/v1' + path, {
+    const response = await fetch((path.startsWith('/radar/')||path.startsWith('/exit/')?gateway:validatedOrigin()) + '/v1' + path, {
       method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
       headers: {
         ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -88,6 +90,7 @@ export function getDemoToken(): Promise<string> {
 }
 
 export async function demo<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  if(portable)return await practice(path,body,()=>api<Feed<Market>>('/markets?page=1',{signal})) as T
   return api<T>('/demo/' + path, { token: await getDemoToken(), body, signal })
 }
 export function amountUnits(input: string, decimals: number): string | null {
