@@ -1,1 +1,12 @@
-{"rewrites":[{"source":"/v1/:path*","destination":"/api/kairo?route=:path*"}]}
+{
+  "rewrites": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/kairo?route=assetlinks"
+    },
+    {
+      "source": "/v1/:path*",
+      "destination": "/api/kairo?route=:path*"
+    }
+  ]
+}

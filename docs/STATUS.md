@@ -1,4 +1,14 @@
-# KAIRO development status
+# KAIRO development history
+
+These notes record earlier builds. See the [current Android preview](../README.md) for the latest scope and verification.
+
+## 13 December 2026 · Seeker preview 0.2.1
+
+The [signed ARM64 and x86_64 packages](https://github.com/siyaind/kairo/releases/tag/v0.2.1) came from the same [Android build](https://github.com/siyaind/kairo/actions/runs/49142177869). Both passed APK v2 and v3 verification, had identical JavaScript bundles, and matched the SHA-256 digests in the release. Only x86_64 was installed here.
+
+On Android 15 with the official Fake Wallet, the signed build displayed a verified identity, authorized a test account, returned a Devnet message signature and disconnected. The authorization cancellation path also returned to the app after Android Back. The launcher pinned a Market Radar widget and tapping it opened SOL research. A 1 SOL estimate displayed a comparison and then expired.
+
+The previous 0.2.0 emulator run also covered a shared SKR link, two exit sizes, a virtual SOL purchase, persistence across a restart and portfolio stress scenarios. The portable gateway ran with public providers. Premium credentials, physical QR scanning, a Seeker, Seed Vault, positive Genesis Token ownership and transaction signing remain unverified. No funds were sent.
 
 ## 11 December 2026 · Phone preview and API deployment preparation
 

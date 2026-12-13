@@ -1,10 +1,20 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {parseResearch,exitQuote} from '../apps/gateway/lib/market.mjs'
+import {parseResearch,exitQuote,mergeSpot} from '../apps/gateway/lib/market.mjs'
 import {compare,parseMint,portion,explain,SKR} from '../apps/mobile-ui/intelligence.ts'
 
 const sol='So11111111111111111111111111111111111111112'
 const usdc='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+test('a fresher spot price supersedes a slow listing without inventing an as-of time',()=>{
+  const now=1800000000000
+  const market={items:[{id:'solana',priceUsd:'60',asOf:new Date(now-110000).toISOString()}]}
+  for(const delta of [-125,-115,10]){
+    assert.deepEqual(mergeSpot(market,{solana:{usd:61,last_updated_at:now/1000+delta}},now),market)
+  }
+  const fresh=mergeSpot(market,{solana:{usd:62,last_updated_at:now/1000-10}},now)
+  assert.equal(fresh.items[0].priceUsd,'62')
+  assert.equal(Date.parse(fresh.items[0].asOf),now-10000)
+})
 test('share, QR and paste isolate one address without opening a link',()=>{
   assert.equal(parseMint('https://solscan.io/token/'+SKR+'?tab=markets'),SKR)
   assert.equal(parseMint('solana:'+sol+'?amount=1'),sol)

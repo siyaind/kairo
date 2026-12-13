@@ -1,4 +1,5 @@
 import {createSolanaReader,isAddress} from '../lib/routes.mjs'
+import links from '../lib/assetlinks.json' with {type:'json'}
 import {research,exitQuote,markets,candles} from '../lib/market.mjs'
 
 // Per-instance burst protection. CDN only caches public market observations.
@@ -16,6 +17,12 @@ export default async function handler(req,res){
   if(req.method!=='GET')return fail(405,'Use GET.')
   const u=new URL(req.url,'https://localhost')
   const path=u.searchParams.get("route")??u.pathname.replace(/^\/v1\//,'')
+  // The Android verifier expects the exact application/json type, without a charset.
+  if(path==='assetlinks'){
+    res.setHeader('Content-Type','application/json')
+    res.setHeader('Cache-Control','public, max-age=300, s-maxage=86400')
+    return res.end(Buffer.from(JSON.stringify(links)))
+  }
   if(path==='ready')return res.json({data:{status:'ok',mode:'portable',coinGecko:process.env.COINGECKO_PRO_API_KEY?'pro':'public',rpc:process.env.SOLANA_RPC_URL?'configured':'public'}})
   if(!allow(req.headers['x-real-ip']||req.socket.remoteAddress,60)||!allow('*',160))return fail(429,'Please wait a minute and try again.')
   const [,id]=/^markets\/([a-z0-9._-]{1,96})\/candles$/.exec(path)??[]
@@ -26,7 +33,7 @@ export default async function handler(req,res){
   let data, ttl=0
   try{
     if(path==='markets'&&Number.isInteger(page)&&page>=1&&page<=100){
-      data=await markets(page);ttl=30
+      data=await markets(page);ttl=page===1?15:30
     }else if(id&&[1,7,30,90].includes(days)){
       data=await candles(id,days);ttl=120
     }else if(isAddress(mint)&&path.startsWith('radar/')){

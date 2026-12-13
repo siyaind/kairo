@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.kairo.seeker",
+      "sha256_cert_fingerprints": ["C4:D1:48:B8:10:6F:0F:12:BB:EB:EC:DC:F3:46:DA:7A:AD:F7:D9:D5:0A:ED:71:5D:53:34:5F:31:0B:A5:CF:99"]
+    }
+  }
+]

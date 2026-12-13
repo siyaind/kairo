@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d18">
+  <meta name="description" content="Explore Solana pools, compare Jupiter estimates with market prices and practice with virtual USDC on Android.">
+  <title>KAIRO · Solana market intelligence for Android</title>
+  <link rel="icon" href="/KAIRO-symbol.png">
+  <style>
+    * { box-sizing:border-box }
+    body { color:#f7f6ff; margin:0; font:1rem/1.55 system-ui,sans-serif; background:#0d0d18 }
+    header,main,footer { width:min(1100px,88vw); margin:auto }
+    header,.brand,footer,.actions,nav { display:flex; align-items:center; gap:1.3rem }
+    header,footer { justify-content:space-between; padding:26px 0; flex-wrap:wrap }
+    header { border-bottom:1px solid #302c43; font-size:.9rem }
+    .brand { gap:9px }
+    a { color:#c8baff; text-underline-offset:4px }
+    main { display:grid; grid-template-columns:1.3fr 1fr; align-items:center; gap:4vw; padding:50px 0 62px }
+    small { font-size:.77rem; font-weight:650; letter-spacing:.14em; color:#b69ffb }
+    h1 { margin:20px 0; line-height:1.05; font-size:clamp(3rem,6vw,5.8rem); letter-spacing:-.06em }
+    em { color:#b7a2ff; font-style:normal }
+    p { color:#c7c5dc; font-size:clamp(1.03rem,1.6vw,1.21rem); max-width:32rem }
+    .actions { flex-wrap:wrap; margin:32px 0 16px; gap:16px 24px }
+    .primary { display:inline-flex; gap:18px; align-items:center; font-weight:700; border-radius:14px; background:#b6a1ff; color:#151124; text-decoration:none; padding:15px 22px }
+    .primary:hover { background:#cebeff }
+    .note,footer,figcaption { color:#aba7c4; font-size:.86rem }
+    .note { max-width:29rem }
+    figure { margin:0; text-align:center; position:relative }
+    figure::before { content:""; position:absolute; inset:-5% -8%; z-index:-1; background:radial-gradient(ellipse,#503197 0%,transparent 70%) }
+    figure img { width:min(100%,294px); display:block; margin:auto; border:5px solid #39334e; box-shadow:0 24px 50px #0006,0 0 0 1px #81799a; border-radius:34px }
+    figcaption { margin-top:20px }
+    nav { justify-content:center; gap:4px; margin-bottom:10px }
+    button { font:inherit; cursor:pointer; background:transparent; color:#cac6dc; padding:10px 14px; border-radius:2rem; border:1px solid transparent }
+    button[aria-pressed="true"] { color:white; background:#282140; border-color:#74629e }
+    button:hover { color:white }
+    footer { border-top:1px solid #302c43 }
+    @media(max-width:780px) {
+      main { grid-template-columns:1fr; padding:40px 0; gap:42px }
+      h1 { font-size:clamp(2.8rem,10vw,4.8rem) }
+      header { gap:12px; font-size:.83rem }
+      header img:last-child { width:108px }
+      footer { gap:12px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/KAIRO-symbol.png" width="33" alt=""><img src="/KAIRO-wordmark.png" width="125" alt="KAIRO"></div>
+    <a href="https://github.com/siyaind/kairo">View on GitHub ↗</a>
+  </header>
+  <main>
+    <section>
+      <small>SOLANA &nbsp; / &nbsp; ANDROID PREVIEW</small>
+      <h1>What could you <em>actually</em> sell for?</h1>
+      <p>Open a token from your home screen. Compare the price you see with a Jupiter estimate for the amount you hold. EVE explains the gap.</p>
+      <p>Start with 10,000 virtual USDC. Try a trade, then see how a drop in SOL would affect your practice portfolio.</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/siyaind/kairo/releases/download/v0.2.1/KAIRO-0.2.1-arm64-v8a.apk">Get Android APK <span aria-hidden="true">↓</span></a>
+        <a href="https://github.com/siyaind/kairo/blob/main/docs/SEEKER.md">First steps</a>
+      </div>
+      <p class="note">v0.2.1 · ARM64 · <a href="https://github.com/siyaind/kairo/releases/tag/v0.2.1">Verify download or get emulator build</a></p>
+      <p class="note">Wallet connection is optional. Use a test wallet for Mobile Wallet Adapter. KAIRO never asks for a recovery phrase and does not broadcast transactions.</p>
+    </section>
+    <figure>
+      <img id="screen" src="/exit.png" alt="Exit Intelligence comparing a SOL estimate with market value">
+      <figcaption>
+        <nav aria-label="Android screenshots">
+          <button aria-pressed="true" data-image="exit" data-alt="Exit Intelligence comparing a SOL estimate with market value">Estimate</button>
+          <button aria-pressed="false" data-image="radar" data-alt="Market Radar with pool data and EVE analysis">Pools</button>
+          <button aria-pressed="false" data-image="widget" data-alt="KAIRO widget on the Android launcher">Widget</button>
+        </nav>
+        Android emulator · Recorded prices
+      </figcaption>
+    </figure>
+  </main>
+  <footer>
+    <span>Data provided by <a href="https://www.coingecko.com/">CoinGecko</a> and <a href="https://www.geckoterminal.com/">GeckoTerminal</a></span>
+    <span>app.kairo.seeker · <a href="https://github.com/siyaind/kairo/blob/main/docs/SEEKER.md#privacy">Privacy</a></span>
+  </footer>
+  <script>
+    const screenImage = document.getElementById('screen')
+    const options = document.querySelectorAll('button[data-image]')
+    for (const option of options) option.addEventListener('click', () => {
+      for (const item of options) item.setAttribute('aria-pressed', String(item === option))
+      screenImage.alt = option.dataset.alt
+      screenImage.src = '/' + option.dataset.image + '.png'
+    })
+  </script>
+</body>
+</html>
