@@ -1,0 +1,35 @@
+name: Seeker data and ledger
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: practice
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d practice"
+          --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/practice
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/practice
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix packages/demo-engine
+      - run: npm ci --prefix apps/worker
+      - run: node --test tests/*.test.mjs packages/solana-read/test/*.test.mjs
+      - run: npm test --prefix packages/demo-engine
+      - run: npm test --prefix apps/worker
