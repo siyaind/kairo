@@ -73,7 +73,8 @@ private fun render(context: Context, kind: String, manager: AppWidgetManager, id
         detail="Tap to view holdings"
         stamp="Private"
     }
-    if(kind!="Pulse")stamp="CoinGecko · "+stamp
+    if(kind!="Pulse")stamp="Powered by GeckoTerminal · "+stamp
+
     v.setTextViewText(R.id.k_value,title)
     v.setTextViewText(R.id.k_detail,detail)
     v.setTextViewText(R.id.k_time,stamp)
@@ -129,6 +130,19 @@ class SkrWidget: MarketWidget("Skr")
 
 class KairoBridge(private val context: ReactApplicationContext): ReactContextBaseJavaModule(context) {
     override fun getName()="KairoWidgets"
+    @ReactMethod fun alertPrice(symbol:String,price:String) {
+        if(android.os.Build.VERSION.SDK_INT<26)return
+        if(android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return
+        val manager=context.getSystemService(NotificationManager::class.java)
+        val channel="price-alerts"
+        manager.createNotificationChannel(NotificationChannel(channel,"Price alerts",NotificationManager.IMPORTANCE_DEFAULT))
+        val dest=when(symbol){"SOL"->open(context,"radar",SOL);"SKR"->open(context,"radar",SKR);else->open(context,"alerts")}
+        val tap=PendingIntent.getActivity(context,0,dest,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val alert=Notification.Builder(context,channel).setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("KAIRO · "+symbol+" crossed your target").setContentText(price+" · Data provided by CoinGecko")
+            .setContentIntent(tap).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build()
+        manager.notify(symbol.hashCode(),alert)
+    }
     @ReactMethod fun pin(name:String,promise:Promise) {
         try {
             val manager=AppWidgetManager.getInstance(context)

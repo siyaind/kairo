@@ -5,6 +5,7 @@
         "backgroundColor": "#0D0D18",
         "foregroundImage": "./docs/build-package/branding/KAIRO-adaptive-foreground.png"
       },
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "app.kairo.seeker",
       "versionCode": 2,

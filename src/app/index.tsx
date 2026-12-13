@@ -13,6 +13,7 @@ import {deviceEve} from '../../apps/mobile-ui/device'
 import {Home} from '../../apps/mobile-ui/Home'
 import {Markets,AssetDetail,useMarkets} from '../../apps/mobile-ui/markets'
 import {Trade} from '../../apps/mobile-ui/Trade'
+import {DeviceAlerts,usePriceAlerts} from '../../apps/mobile-ui/DeviceAlerts'
 import {Protection} from '../../apps/mobile-ui/Protection'
 import {PortfolioScreen,WealthScreen} from '../../apps/wealth-ui'
 import EveAssistant from '../../apps/eve-ui/EveAssistant'
@@ -75,6 +76,7 @@ type Props={mode:Mode;switchMode:()=>void;theme:'dark'|'light';toggleTheme:()=>v
   ask:(query:EveQuery)=>Promise<EveAnswer>;openTools:()=>void;onReset:()=>void}
 function Content(p:Props){
   const c=useColors()
+  const alerts=usePriceAlerts(p.markets)
   const [panel,setPanel]=useState<{kind:'hub'|'scan'|'radar'|'share';mint:string}|null>(null)
   const {jump,mint}=useLocalSearchParams<{jump?:string;mint?:string}>()
   const router=useRouter()
@@ -83,13 +85,16 @@ function Content(p:Props){
   }
   useEffect(()=>{
     if(!jump)return
+    const frame=requestAnimationFrame(()=>{
     p.setAlerts(false);p.setEve(false);p.setSelected(null)
-    if(jump==='trade'||jump==='portfolio'){
+    if(jump==='alerts'){p.setAlerts(true)}else if(jump==='trade'||jump==='portfolio'){
       setPanel(null);p.navigate(jump==='trade'?'Trade':'Portfolio')
     }else if(jump==='scan'||jump==='share'||jump==='radar'){
       setPanel({kind:jump,mint:typeof mint==='string'?parseMint(mint)??'':''})
     }
     router.setParams({jump:'',mint:''})
+    })
+    return ()=>cancelAnimationFrame(frame)
   },[jump,mint,router,p])
   useEffect(()=>{
     const event=BackHandler.addEventListener('hardwareBackPress',()=>{
@@ -122,6 +127,7 @@ function Content(p:Props){
     <View style={{flex:1}}>
       {p.eve?<EveAssistant mode={p.mode} theme={p.theme} contextId={p.mode==='DEMO'?(p.account?p.account.id+'/'+p.account.epoch:null):(p.wallet.account?.address??null)}
         assetId={p.selected?.id} assetSymbol={p.selected?.symbol} ask={p.ask} onClose={()=>p.setEve(false)}/>:
+      p.alerts&&portable?<DeviceAlerts feed={p.markets} alerts={alerts} initial={p.selected?.id} back={()=>p.setAlerts(false)}/>:
       p.alerts?<Protection mode={p.mode} scope={p.account?.id??null} asset={p.selected?.id} onBack={()=>p.setAlerts(false)}/>:
       panel?.kind==='hub'?<Seeker tools={p.openTools} open={mint=>show('radar',mint)} back={()=>setPanel(null)}/>:
       panel?<Radar key={panel.kind+panel.mint+p.mode} start={panel.mint} scan={panel.kind==='scan'} shared={panel.kind==='share'} balances={balances} usdc={p.markets?.items.find(m=>m.id==='usd-coin')}
