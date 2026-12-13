@@ -1,0 +1,12 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"]
+    },
+    "strict": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "apps/mobile-ui/**/*.ts", "apps/mobile-ui/**/*.tsx", "apps/wealth-ui/**/*.tsx", "apps/eve-ui/**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

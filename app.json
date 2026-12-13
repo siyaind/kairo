@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0D0D18",
+        "foregroundImage": "./docs/build-package/branding/KAIRO-adaptive-foreground.png"
+      },
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "package": "com.anonymous.kairo",
+      "predictiveBackGestureEnabled": false
+    },
+    "experiments": {
+      "reactCompiler": true,
+      "typedRoutes": true
+    },
+    "icon": "./docs/build-package/branding/KAIRO-app-icon.png",
+    "ios": {
+      "icon": "./docs/build-package/branding/KAIRO-app-icon.png"
+    },
+    "name": "Kairo",
+    "orientation": "portrait",
+    "plugins": [
+      [
+        "expo-dev-client",
+        {
+          "showMenuAtLaunch": false,
+          "skipOnboarding": true
+        }
+      ],
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "android": {
+            "image": "./docs/build-package/branding/KAIRO-symbol.png",
+            "imageWidth": 120
+          },
+          "backgroundColor": "#0D0D18"
+        }
+      ],
+      "expo-status-bar",
+      "expo-font"
+    ],
+    "scheme": "kairo",
+    "slug": "kairo",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "favicon": "./assets/images/favicon.png",
+      "output": "static"
+    }
+  }
+}
