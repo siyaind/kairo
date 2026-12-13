@@ -1,5 +1,15 @@
 name: Kairo Android
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore:
+      - "docs/**/*.md"
+      - "docs/screenshots/**"
+      - "README.md"
+      - "apps/gateway/**"
+      - ".env.example"
+      - "tests/**"
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

@@ -71,7 +71,7 @@ export function Radar({start,scan,shared,back,balances,usdc,practice}:{start:str
     {camera&&<Card>{permission?.granted?<CameraView style={{height:230,borderRadius:16}} barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={e=>investigate(e.data)}/>:<Action onPress={()=>void (permission?.canAskAgain===false?Linking.openSettings():request())}>Allow camera for QR codes</Action>}
       <T kind="caption" color={c.muted}>Scan a token mint. KAIRO never opens payment links.</T><Action onPress={()=>setCamera(false)}>Close scanner</Action></Card>}
     <View style={[styles.row,{backgroundColor:c.surfaceRaised,borderRadius:14,paddingLeft:14}]}>
-      <TextInput accessibilityLabel="Solana mint or token URL" autoCapitalize="none" autoCorrect={false} placeholderTextColor={c.muted} placeholder="Paste a Solana mint or link" style={{flex:1,color:c.text,minHeight:50}} maxLength={4096} onChangeText={v=>{setInput(v);setMint('');setProblem('')}} value={input} onSubmitEditing={()=>investigate(input)}/>
+      <TextInput accessibilityLabel="Solana mint or token URL" autoCapitalize="none" autoCorrect={false} placeholderTextColor={c.muted} placeholder="Paste a Solana mint or link" style={{flex:1,color:c.text,minHeight:50}} maxLength={4096} onChangeText={v=>{setInput(v);setMint('');setProblem('')}} value={input===mint&&mint?'':input} onSubmitEditing={()=>investigate(input)}/>
       <IconButton name="arrow-forward-circle" label="Research mint" onPress={()=>investigate(input)}/>
     </View>
     <View style={styles.row}><Action onPress={()=>investigate(SOL)} primary={mint===SOL}>SOL</Action><Action onPress={()=>investigate(SKR)} primary={mint===SKR}>SKR</Action><Action onPress={()=>setCamera(true)} icon="scan-outline">Scan QR</Action></View>
@@ -80,7 +80,7 @@ export function Radar({start,scan,shared,back,balances,usdc,practice}:{start:str
     {query.error&&<Status message={errorText(query.error)} retry={()=>void query.refetch()}/>}
     {asset&&<><View style={{gap:5}}>
       <T kind="label" color={c.action}>{asset.symbol}  /  {asset.name}</T><T kind="hero">{money(asset.price)}</T>
-      <T kind="caption" color={c.muted}>{mint===SKR?'Solana Mobile SKR':mint===SOL?'Wrapped SOL':'Check the mint independently. Names can be copied.'}</T>
+      <T kind="caption" color={c.muted}>{mint===SKR?'Solana Mobile SKR':mint===SOL?'Solana · Mint address':'Check the mint independently. Names can be copied.'}</T>
       <T kind="caption">{mint}</T>
       <DataSource when={asset.observedAt} name="On-chain data provided by GeckoTerminal" url={asset.sourceUrl} stale={now-Date.parse(asset.observedAt)>120000}/>
     </View>

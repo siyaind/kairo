@@ -110,6 +110,10 @@ export function units(raw: string, decimals: number): string {
 export function money(value: string | null | undefined, compact = false) {
   if (value == null || value === '' || !Number.isFinite(Number(value))) return '—'
   const n = Number(value)
+  if(compact){
+    const scale = [1e12,1e9,1e6,1e3].find(factor=>Math.abs(n)>=factor)
+    if(scale)return '$'+(n/scale).toFixed(2)+(scale===1e12?'T':scale===1e9?'B':scale===1e6?'M':'K')
+  }
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: compact ? 'compact' : 'standard', maximumFractionDigits: n > 0 && n < 0.01 ? 8 : 2 }).format(n)
 }
 export function percent(value: string | null | undefined) {

@@ -1,5 +1,6 @@
 import React, {useEffect,useState} from 'react'
 import {ActivityIndicator, Alert, BackHandler, Pressable, ScrollView, View} from 'react-native'
+import {StatusBar} from 'expo-status-bar'
 import {useFonts} from 'expo-font'
 import {useRouter,useLocalSearchParams} from 'expo-router'
 import {useMobileWallet} from '@wallet-ui/react-native-kit'
@@ -115,6 +116,7 @@ function Content(p:Props){
   const partial=coverage&&(!coverage.native||!coverage.spl||!coverage.token2022)
   const walletError=()=>Alert.alert('Wallet unavailable','Open a compatible Android wallet and retry. You can continue in Demo.')
   return <SafeAreaView style={{flex:1,backgroundColor:c.background}} edges={['top','bottom']}>
+    <StatusBar style={p.theme==='dark'?'light':'dark'}/>
     <View style={[styles.between,{paddingHorizontal:16,minHeight:56,borderBottomWidth:1,borderBottomColor:c.line}]}>
       <Brand/><View style={styles.row}>
         <Pressable accessibilityRole="button" accessibilityLabel="Switch between Demo and Live" onPress={()=>{setPanel(null);p.switchMode()}}

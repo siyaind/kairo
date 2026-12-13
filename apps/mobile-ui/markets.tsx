@@ -56,6 +56,6 @@ export function AssetDetail({market,watched,onWatch,onBack,onTrade,onEve,canTrad
       {series.isPending?<T color={c.muted}>Loading chart…</T>:series.data?<Chart items={series.data.items}/>:<Status message={errorText(series.error)} retry={()=>void series.refetch()}/>}
       {series.data&&<DataSource url={series.data.sourceUrl} when={series.data.observedAt} name={sourceName(series.data)} stale={series.data.freshness==='stale'}/>}</Card>
     <Card>{[['Market cap',market.marketCapUsd],['24h volume',market.volume24hUsd]].map(([key,value])=><View key={key} style={styles.between}><T color={c.muted}>{key}</T><T kind="label">{money(value,true)}</T></View>)}<DataSource when={market.asOf}/></Card>
-    {canTrade&&<Action primary onPress={onTrade}>Review a Demo trade</Action>}<Action icon="sparkles-outline" onPress={onEve}>Ask EVE about this asset</Action>
+    {canTrade&&['solana','usd-coin'].includes(market.id)&&<Action primary onPress={onTrade}>Review a Demo trade</Action>}<Action icon="sparkles-outline" onPress={onEve}>Ask EVE about this asset</Action>
   </ScrollView>
 }

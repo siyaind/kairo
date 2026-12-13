@@ -64,6 +64,9 @@ private fun render(context: Context, kind: String, manager: AppWidgetManager, id
     var detail=market.optString("detail","Tap for market data")
     var stamp=if(market.has("time")) SimpleDateFormat("MMM d HH:mm",Locale.US).format(Date(market.getLong("time"))) else ""
     if(age>3600000 && stamp.isNotEmpty()) {stamp="Old · "+stamp; title="Refresh prices"}
+    if(kind=="Radar" && market.has("brief")) {
+        detail=market.optString("pair")+"  ·  "+market.optString("brief")
+    }
     if(kind=="Brief") {
         title=market.optString("pair","SOL market")
         detail=market.optString("brief","Tap for pool activity")
@@ -78,6 +81,7 @@ private fun render(context: Context, kind: String, manager: AppWidgetManager, id
     v.setTextViewText(R.id.k_value,title)
     v.setTextViewText(R.id.k_detail,detail)
     v.setTextViewText(R.id.k_time,stamp)
+    v.setViewVisibility(R.id.k_cta,if(kind=="Radar"||kind=="Brief") View.VISIBLE else View.GONE)
     tap(R.id.k_root,if(kind=="Pulse")"portfolio" else "radar",mint)
     manager.updateAppWidget(ids,v)
 }

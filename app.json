@@ -8,7 +8,7 @@
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "app.kairo.seeker",
-      "versionCode": 2,
+      "versionCode": 3,
       "predictiveBackGestureEnabled": false
     },
     "experiments": {
@@ -20,7 +20,7 @@
       "icon": "./docs/build-package/branding/KAIRO-app-icon.png"
     },
     "name": "KAIRO",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "plugins": [
       [

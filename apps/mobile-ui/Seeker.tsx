@@ -54,7 +54,7 @@ export function Seeker({back,tools,open}:{back:()=>void;tools:()=>void;open:(min
     <View style={{backgroundColor:'#24203F',padding:18,gap:7,borderRadius:22,borderWidth:1,borderColor:'#51486F',width:size==='2 × 2'?'65%':'100%',alignSelf:'center'}}>
       <View style={styles.row}><Image source={images.symbol} style={{width:23,height:23}} resizeMode="contain"/><T color="#C6B4FF" kind="label">{label}</T></View>
       <T color="#FFFFFF" kind="title">{kind==='Pulse'?'••••••':kind==='Quick'?'Scan   /   Radar   /   Trade':kind==='Brief'?asset?.pools[0]?.name??'Pool activity':(kind==='Skr'?'SKR':'SOL')+'  '+money(asset?.price)}</T>
-      {kind!=='Quick'&&<T color="#DCD8EE" kind="caption">{kind==='Brief'&&asset?.pools[0]?money(asset.pools[0].reserve,true)+' in pool':detail}</T>}
+      {kind!=='Quick'&&<T color="#DCD8EE" kind="caption">{(kind==='Radar'||kind==='Brief')&&asset?.pools[0]?asset.pools[0].name+' · '+money(asset.pools[0].reserve,true)+' in pool':detail}</T>}
     </View>
     {kind!=='Quick'&&kind!=='Pulse'&&<DataSource name="Powered by GeckoTerminal" url={asset?.sourceUrl} when={asset?.observedAt}/>}
     <View>{widgets.map(([id,title,dimension],i)=><Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:i===choice}} onPress={()=>choose(i)} style={[styles.between,{minHeight:48,borderBottomColor:c.line,borderBottomWidth:1}]}><View style={styles.row}><Icon color={i===choice?c.action:c.muted} name={i===choice?'radio-button-on':'radio-button-off'}/><T kind="label">{title}</T></View><T kind="caption" color={c.muted}>{dimension}</T></Pressable>)}</View>
