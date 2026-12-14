@@ -32,10 +32,10 @@ function feed(items,source='CoinGecko'){
 }
 async function listings(page){
   try{
-    const rows=await cg('coins/markets?vs_currency=usd&per_page=30&page='+page+'&order=market_cap_desc')
+    const rows=await cg('coins/markets?vs_currency=usd&per_page=100&page='+page+'&order=market_cap_desc')
     if(!Array.isArray(rows)||page===1&&(!rows.some(r=>r.id==='solana')||!rows.some(r=>r.id==='usd-coin')))throw Error()
     const items=rows.map(coin)
-    return {...feed(items),nextPage:rows.length===30&&page<100?page+1:null}
+    return {...feed(items),nextPage:rows.length===100&&page<250?page+1:null}
   }catch(e){
     if(page!==1)throw e
     const {data}=await cg('networks/solana/tokens/multi/'+[sol,usdc,skr].join(','),true)
@@ -107,7 +107,7 @@ export async function exitQuote(mint,amount){
   if(mint===usdc)throw Error('Choose a different token')
   const params=new URLSearchParams({inputMint:mint,outputMint:usdc,amount})
   const start=Date.now()
-  const key=process.env.JUPITER_API_KEY
+  const key=process.env.JUPITER_API_KEY?.trim()
   const r=await get('https://api.jup.ag/swap/v2/order?'+params,key?{'x-api-key':key}:{})
   if(r.error||r.inputMint!==mint||r.outputMint!==usdc||r.inAmount!==amount||
     typeof r.outAmount!=='string'||!/^[1-9]\d{0,19}$/.test(r.outAmount)||BigInt(r.outAmount)>18446744073709551615n)throw Error('No matching quote')

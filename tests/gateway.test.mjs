@@ -94,3 +94,89 @@ test('only valid read-only requests reach Jupiter, estimates are never shared or
   assert.equal(valid.headers['Cache-Control'],'private, no-store')
   assert.equal(calls,2)
 })
+
+test('Jupiter receives its own key only as a header and returns no signing data',async t=>{
+  providers(t)
+  process.env.JUPITER_API_KEY='mock-jupiter-only'
+  process.env.COINGECKO_PRO_API_KEY='mock-cg-only'
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(new URL(url).host,'api.jup.ag')
+    assert.equal(init.headers['x-api-key'],'mock-jupiter-only')
+    assert.equal(init.headers['x-cg-pro-api-key'],undefined)
+    assert.doesNotMatch(url,/mock-|taker|api-key/)
+    return Response.json({inputMint:mint,outputMint:'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',inAmount:'42',outAmount:'1234',transaction:'secret-response'})
+  })
+  const readiness=await request('ready')
+  assert.equal(readiness.body.data.jupiter,'configured')
+  assert.doesNotMatch(JSON.stringify(readiness.body),/mock-/)
+  const result=await request('exit/'+mint+'?amount=42')
+  assert.equal(result.body.data.outAmount,'1234')
+  assert.doesNotMatch(JSON.stringify(result.body),/mock-|secret-response|transaction/)
+})
+
+test('search retrieves remote IDs beyond the displayed page and preserves their order',async t=>{
+  providers(t)
+  const queries=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    const u=new URL(url)
+    queries.push(u.pathname)
+    if(u.pathname.endsWith('/search')){
+      assert.equal(u.searchParams.get('query'),'coin + test')
+      return Response.json({coins:Array.from({length:32},(_,i)=>({id:'coin-'+i}))})
+    }
+    assert.equal(u.searchParams.get('ids'),'coin-30,coin-31')
+    return Response.json(['coin-31','coin-30'].map(id=>({id,name:id,symbol:id,current_price:2})))
+  })
+  const r=await request('search?q=coin%20%2B%20test&page=2')
+  assert.deepEqual(r.body.data.items.map(m=>m.id),['coin-30','coin-31'])
+  assert.equal(r.body.data.nextPage,null)
+  assert.equal(queries.length,2)
+})
+
+test('Solana pool search verifies each mint, separates duplicate names and omits quote-side changes',async t=>{
+  providers(t)
+  process.env.COINGECKO_PRO_API_KEY='mock-gecko'
+  const second='SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
+  const token=(address,id='solana_'+address)=>({type:'token',id,attributes:{address,symbol:'TWIN',name:'Twin',image_url:'https://example.org/tracker'}})
+  const pool=(base,quote,reserve)=>({attributes:{reserve_in_usd:String(reserve),price_change_percentage:{h24:'20'},base_token_price_usd:'2',quote_token_price_usd:'5'},
+    relationships:{base_token:{data:{id:'solana_'+base}},quote_token:{data:{id:'solana_'+quote}}}})
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    const u=new URL(url)
+    assert.equal(u.hostname,'pro-api.coingecko.com')
+    assert.equal(u.searchParams.get('network'),'solana')
+    assert.equal(init.headers['x-cg-pro-api-key'],'mock-gecko')
+    return Response.json({included:[token(mint),token(second),token('wrong','solana_'+mint)],
+      data:[pool(mint,second,10),pool(mint,second,50),pool(second,mint,0)]})
+  })
+  const result=await request('discover?q=twin')
+  const rows=result.body.data.items
+  assert.equal(rows.length,2)
+  assert.equal(rows[0].reserve,'50')
+  assert.equal(rows[0].image,undefined)
+  assert.equal(rows[0].change,'20')
+  assert.equal(rows[1].change,null)
+  assert.equal(rows[1].price,'5')
+})
+
+test('malformed mint or search batches fail before using paid endpoints',async t=>{
+  providers(t)
+  const network=t.mock.method(globalThis,'fetch',async()=>{throw Error('Unexpected network call')})
+  for(const path of ['tokens?mints=invalid','watch?ids=solana,../path','search?q=b','discover?page=99','discover?q='+('X'.repeat(65))]){
+    assert.equal((await request(path)).code,400)
+  }
+  assert.equal(network.mock.callCount(),0)
+})
+
+test('browsing pages can reach coins beyond the old first 3000 listings',async t=>{
+  providers(t)
+  t.mock.method(globalThis,'fetch',async url=>{
+    const params=new URL(url).searchParams
+    assert.equal(params.get('page'),'32')
+    assert.equal(params.get('per_page'),'100')
+    return Response.json(Array.from({length:100},(_,i)=>({id:'m'+i,name:'coin',symbol:'unit',current_price:1})))
+  })
+  const more=await request('markets?page=32')
+  assert.equal(more.body.data.items.length,100)
+  assert.equal(more.body.data.nextPage,33)
+  assert.equal((await request('markets?page=251')).code,400)
+})
