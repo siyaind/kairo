@@ -1,44 +1,51 @@
-# KAIRO for Android
+# KAIRO on Android
 
-## First run
+## Install
 
-1. Install the matching APK from the README. Allow the Android installer to open this download. KAIRO uses the package `app.kairo.seeker`. The earlier preview can stay installed.
-2. Open **Demo**. The app creates a private practice account on this phone with 10,000 virtual USDC. Demo balances survive restarts. Clearing app data removes them.
-3. Choose **Seeker**. Pick a widget, tap Add, then confirm placement in the launcher. A long press on an empty launcher space also opens the widget picker.
-4. Tap **Market Radar**, or share one public Solana token mint from another app as plain text. Check the full mint in the result. QR and share are for research. Never paste a secret key or recovery phrase.
-5. Pick a size in **Exit Intelligence**. The public mint and exact size go to Jupiter. Check another size to see a new estimate. No wallet or funds are needed.
-6. Choose **Practice SOL / USDC**. Enter a small virtual amount, review the simulated fee and output, then confirm. Open **Portfolio** and change the Stress Lab assumption. Open EVE and ask about your portfolio.
+Open the [signed Android release](https://github.com/siyaind/kairo/releases/tag/v0.3.0). Select ARM64 on a Seeker or another ARM64 Android phone and x86_64 on the emulator. Compare the APK SHA-256 with the listed digest before installing. Version 0.3.0 can update the signed 0.2.1 package `app.kairo.seeker`. A local build signed with a different certificate cannot update it.
 
-## Wallet walkthrough
+This build uses mainnet. Previously saved practice balances are never treated as wallet assets. Disconnect and reconnect a wallet if you previously authorized the test network.
 
-Use the [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on a test Android device or emulator. Open **Seeker → Connect wallet**. Review the authorization request in the wallet. KAIRO's signing tools default to Devnet. Tap **Review and sign message** and check the exact text in the wallet. Rejecting is safe. You can retry, disconnect and reconnect. The separate transaction check prepares a memo for signing only and requires a wallet with sufficient Devnet SOL for the fee check. No transaction is broadcast by KAIRO.
+## Research
 
-Wallet authorization and public balances have separate purposes. The **Live** screen uses mainnet read-only RPC for the authorized public address. The Genesis Token and .skr lookups also use mainnet. A missing response can leave partial coverage. Owning a Genesis Token does not prove the current device is a Seeker.
+- **Home** shows SKR price, the selected pool’s 24-hour movement, reserves and volume, then Solana trends and your watchlist.
+- **Markets → Solana** opens trending pools. Search by name or symbol using at least two characters, or paste a mint. Pools with the same mint are grouped within a page. The pool with the highest reported reserve supplies the row. Results can vary between pages as pools move in rank. A familiar symbol alone proves nothing about the mint.
+- **Markets → Global** browses 100 coins per page. Search uses CoinGecko's catalog and hydrates up to 30 results at a time. Global listings can include non-Solana assets. Open a coin to inspect its chart and star it. Global watchlists use CoinGecko IDs.
+- **Radar** accepts one Solana mint via paste, QR or Android text sharing. Confirm the full mint against a trusted source. Onchain coverage varies. Tokens without a pool, a fresh reference or an available Jupiter route can have incomplete results.
+- **Seeker** includes Market Radar, SKR Tracker, EVE Insights, Portfolio Pulse and Quick Actions. The launcher controls placement and refresh timing. Portfolio Pulse masks balances.
+- **Portfolio** reads native SOL and token accounts on mainnet. The app requests prices for the first 30 distinct mints, with SOL and USDC references where available. A count explains coverage. Missing prices are excluded from the displayed sum. Illiquid or unsolicited tokens may show an unreliable value. Stress Lab applies user-selected scenarios only to SOL and USDC.
+- Price alerts run on foreground observations and can miss crossings between checks. Android may delay widget refresh. Check timestamps before using displayed data.
 
-## Interpreting a quote
+## Compare an exit
 
-- The onchain reference is the CoinGecko or GeckoTerminal token price multiplied by the selected token quantity. Pool reserve is the provider's reported pool total. Pools are ranked by reported 24-hour volume within the fetched sample. A pool with the asset on the quote side omits base-side movement and trade direction.
-- KAIRO asks [Jupiter](https://developers.jup.ag/docs/swap/order-and-execute) for USDC output without providing a taker. It discards transaction data. The estimate expires within 25 seconds. Without a matching route, no estimate is shown.
-- The USD comparison multiplies quoted USDC by CoinGecko's USDC market price. Stale reference observations disable the comparison. Differences can reflect market timing, spread, liquidity, route selection and fees. Network costs are outside the preview.
-- Demo trades use a separate reference-price simulation with a modeled 5 basis points of impact and 10 basis points of fees. The quote is valid for at most 30 seconds. Only virtual SOL and USDC are supported.
-- Widgets display public information. Portfolio Pulse always masks amounts. Android schedules refreshes and can delay them. Price alerts are evaluated on foreground observations. They are not a continuous background monitoring service.
+Enter an amount in token units. The gateway asks Jupiter for USDC output using the mint, raw quantity and USDC mint. It omits the taker and returns only selected quote fields. The three size requests are paced and can take several seconds. Market prices can move between requests. Estimates expire within 25 seconds. The app omits USD comparison if the USDC timestamp or the token observation is two minutes old. Observation time records when the gateway fetched the onchain data. Upstream data can lag.
+
+The USDC amount is multiplied by CoinGecko’s current USDC/USD price. Market value is calculated independently from the selected token price. Their difference includes market timing and potentially routing, fees and spread. Network fees are outside the estimate. Routes can disappear.
+
+**Buy and Sell leave KAIRO.** Review the two mints in the prompt. The link opens Jupiter’s mainnet swap form with those mints. Enter the amount again and review the new quote there. KAIRO cannot guarantee the receiving application will preserve the selection. Only proceed if the form and wallet show the intended assets and amounts.
+
+## Connect and sign
+
+Use a disposable test wallet for evaluation. Choose **Seeker → Connect wallet**. Check the HTTPS identity and mainnet network before authorizing. KAIRO displays a message about wallet access. Tap **Review and sign message** and inspect the request in your wallet. The result indicates whether the adapter returned a signed payload. The message grants no spending approval. No transaction is broadcast by KAIRO.
+
+Genesis Token and .skr lookups run separately over mainnet. Ownership of a Genesis Token does not authenticate the physical device. The test wallet does not establish Seed Vault support.
 
 ## Hosting
 
-The preview uses the stateless gateway in `apps/gateway`. Stage a clean directory outside the repository with `node apps/gateway/stage.mjs ../kairo-seeker-api`. The script includes the shared Solana reader. Deploy that directory to Vercel with the Node runtime and the included routing configuration. The gateway has no database dependency. The separate server in `apps/api` uses PostgreSQL and Redis. Its setup is documented in [RENDER-DEPLOY.md](RENDER-DEPLOY.md).
+The Git integration builds the repository root. `vercel.json` stages the public site using `apps/gateway/site.mjs` and forwards API routes to `api/kairo.mjs`. The gateway uses the shared Solana reader without requiring a database. For a standalone deployment, run `node apps/gateway/stage.mjs ../kairo-seeker-api` into an empty directory outside the checkout.
 
-Set `COINGECKO_PRO_API_KEY` in the gateway's Production environment to use authenticated CoinGecko endpoints. Set `SOLANA_RPC_URL` to a full HTTPS mainnet RPC URL. An optional `JUPITER_API_KEY` can be used for quotes. Redeploy after changing provider variables and check `/v1/ready`. This endpoint reports configuration only. Check actual markets, radar and wallet responses after switching providers. No provider secret belongs in the Android build, client variables, or logs.
+Configure Production and redeploy after changing secrets. Set `COINGECKO_PRO_API_KEY` for the Pro API, `SOLANA_RPC_URL` to a full HTTPS mainnet endpoint and `JUPITER_API_KEY` to the server key. Without these, the gateway can use public CoinGecko, GeckoTerminal, public Solana RPC and keyless Jupiter with lower request limits. Burst protection is per instance. Use distributed rate limiting and provider usage budgets before a wider launch.
 
-Public endpoints can throttle requests. The gateway's burst limits are per instance. Before scaling, add a distributed budget and rate limiting. For a separate deployment update the public gateway origin in `apps/mobile-ui/api.ts` and `plugins/KairoNative.kt`. Set the same HTTPS wallet identity in `src/features/core/data-access/app-providers.tsx` and `src/features/wallet/util/create-sign-in-payload.tsx` before prebuild. Publish your own signing certificate fingerprint in `apps/gateway/lib/assetlinks.json`. The checked-in fingerprint applies only to the signed preview. A local debug build has a different signer.
+Check the [readiness endpoint](https://kairo-six-swart.vercel.app/v1/ready). It reports configuration without validating credentials. Verify actual calls separately.
 
-After deployment, open the following public endpoints on the hosting domain.
+- [SOL and USDC in markets](https://kairo-six-swart.vercel.app/v1/markets?page=1)
+- [Solana pool search](https://kairo-six-swart.vercel.app/v1/discover?q=bonk&page=1)
+- [Wrapped SOL research](https://kairo-six-swart.vercel.app/v1/radar/So11111111111111111111111111111111111111112)
+- [Expiring 1 SOL estimate](https://kairo-six-swart.vercel.app/v1/exit/So11111111111111111111111111111111111111112?amount=1000000000)
+- `/v1/public-wallets/<public-address>/overview` for RPC coverage with a test address.
 
-- `/v1/ready` shows the selected provider modes. Expect `pro` and `configured` after adding both credentials.
-- `/v1/markets` should include SOL and USDC with recent timestamps. If only spot prices are available, the gateway can return a shorter list.
-- `/v1/radar/So11111111111111111111111111111111111111112` should show the wrapped SOL mint and its pools.
-- `/v1/exit/So11111111111111111111111111111111111111112?amount=1000000000` requests an expiring estimate for 1 SOL.
-- `/v1/public-wallets/<public-address>/overview` tests the mainnet endpoint. Use a test address and check coverage of native SOL, SPL and Token-2022. The on-device Genesis Token and .skr name checks use the public mainnet RPC independently.
+For a separate deployment change the gateway in `apps/mobile-ui/api.ts`, `plugins/KairoNative.kt` and the wallet identity in `src/features/core/data-access/app-providers.tsx` and `src/features/wallet/util/create-sign-in-payload.tsx`. Publish the corresponding signing fingerprint in `apps/gateway/lib/assetlinks.json`. Serve it at `/.well-known/assetlinks.json` with the exact media type `application/json`.
 
 ## Privacy
 
-The portable preview keeps Demo balances in Android secure storage and watchlist and alert settings in app storage. EVE's deterministic answers run on-device. Widget preferences store public market observations only. Sharing extracts a candidate mint without forwarding the original message. Public lookups send the relevant mint, wallet address or token size to the gateway and data providers. External links open only when tapped. Treat the preview as a test build and use a test wallet.
+The app keeps preferences, watchlists, alert rules and wallet authorization state on the device. EVE responses are deterministic and computed on-device. Widget storage contains public market observations. Searches and market queries send the relevant text or public mints to the gateway. Shared messages are parsed for a mint before research. The portfolio sends a public wallet address to the gateway and RPC provider. Pricing requests can reveal a set of holdings. Jupiter receives the requested pair and size for estimates. Other sites have their own privacy practices. Do not paste credentials, private keys or recovery phrases into KAIRO.
