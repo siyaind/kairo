@@ -1,0 +1,16 @@
+{
+  "framework": null,
+  "installCommand": "node --version",
+  "buildCommand": "node apps/gateway/site.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/kairo?route=assetlinks"
+    },
+    {
+      "source": "/v1/:path*",
+      "destination": "/api/kairo?route=:path*"
+    }
+  ]
+}

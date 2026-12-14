@@ -1,3 +1,4 @@
+import {isAddress} from './routes.mjs'
 const sol='So11111111111111111111111111111111111111112'
 const usdc='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 const skr='SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
@@ -33,9 +34,7 @@ async function listings(page){
   try{
     const rows=await cg('coins/markets?vs_currency=usd&per_page=30&page='+page+'&order=market_cap_desc')
     if(!Array.isArray(rows)||page===1&&(!rows.some(r=>r.id==='solana')||!rows.some(r=>r.id==='usd-coin')))throw Error()
-    const items=rows.map(r=>({id:r.id,name:r.name,symbol:r.symbol.toUpperCase(),priceUsd:numeric(r.current_price,true),
-      marketCapUsd:numeric(r.market_cap),volume24hUsd:numeric(r.total_volume),change24hPct:numeric(r.price_change_percentage_24h),
-      asOf:r.last_updated??null}))
+    const items=rows.map(coin)
     return {...feed(items),nextPage:rows.length===30&&page<100?page+1:null}
   }catch(e){
     if(page!==1)throw e
@@ -113,4 +112,62 @@ export async function exitQuote(mint,amount){
   if(r.error||r.inputMint!==mint||r.outputMint!==usdc||r.inAmount!==amount||
     typeof r.outAmount!=='string'||!/^[1-9]\d{0,19}$/.test(r.outAmount)||BigInt(r.outAmount)>18446744073709551615n)throw Error('No matching quote')
   return {mint,amount,outAmount:r.outAmount,router:r.router??null,feeBps:numeric(r.feeBps),observedAt:stamp(),expiresAt:new Date(start+25000).toISOString()}
+}
+
+function coin(r){
+  return {id:r.id,name:r.name,symbol:r.symbol.toUpperCase(),priceUsd:numeric(r.current_price,true),
+    marketCapUsd:numeric(r.market_cap),volume24hUsd:numeric(r.total_volume),change24hPct:numeric(r.price_change_percentage_24h),
+    asOf:r.last_updated??null}
+}
+export async function watch(ids){
+  if(!ids.length)return feed([])
+  const rows=await cg('coins/markets?vs_currency=usd&ids='+ids.join(',')+'&per_page=40')
+  const byId=new Map(rows.map(r=>[r.id,coin(r)]))
+  return feed(ids.flatMap(id=>byId.has(id)?[byId.get(id)]:[]))
+}
+export async function search(query,page){
+  const {coins}=await cg('search?query='+encodeURIComponent(query))
+  const ids=[...new Set(coins.map(c=>c.id).filter(id=>/^[a-z0-9._-]{1,96}$/.test(id)))]
+  const result=await watch(ids.slice((page-1)*30,page*30))
+  return {...result,nextPage:page*30<ids.length?page+1:null}
+}
+const onchainSource='https://www.geckoterminal.com/solana'
+function tokenInfo(a){
+  const image=typeof a.image_url==='string'&&/^https:\/\/(assets\.geckoterminal\.com|coin-images\.coingecko\.com)\//.test(a.image_url)?a.image_url:undefined
+  return {mint:a.address,name:String(a.name||'Solana token').slice(0,70),symbol:String(a.symbol||'Token').slice(0,15),image}
+}
+export function poolTokens(payload,query,page){
+  const lookup=new Map()
+  for(const entry of payload.included??[]){
+    const a=entry.attributes
+    if(entry.type==='token'&&isAddress(a?.address)&&entry.id==='solana_'+a.address)lookup.set(entry.id,tokenInfo(a))
+  }
+  const matches=new Map()
+  const needle=query.toLowerCase()
+  for(const {attributes:p,relationships:r} of payload.data){
+    if(!p||!numeric(p.reserve_in_usd,true))continue
+    for(const side of (query?['base','quote']:['base'])){
+      const token=lookup.get(r?.[side+'_token']?.data?.id)
+      if(!token||needle&&![token.symbol,token.name,token.mint].some(s=>s.toLowerCase().includes(needle)))continue
+      const old=matches.get(token.mint)
+      if(old&&Number(old.reserve)>=Number(p.reserve_in_usd))continue
+      matches.set(token.mint,{...token,price:numeric(p[side+'_token_price_usd'],true),
+        reserve:numeric(p.reserve_in_usd,true),volume:numeric(p.volume_usd?.h24),
+        change:side==='base'?numeric(p.price_change_percentage?.h24):null})
+    }
+  }
+  const items=[...matches.values()]
+  if(query)items.sort((a,b)=>Number(b.symbol.toLowerCase()===needle)-Number(a.symbol.toLowerCase()===needle))
+  return {items,observedAt:stamp(),sourceUrl:onchainSource,nextPage:payload.data.length===20&&page<10?page+1:null}
+}
+export async function discover(query,page){
+  const path=query?'search/pools?query='+encodeURIComponent(query)+'&network=solana&':'networks/solana/trending_pools?'
+  const payload=await cg(path+'include=base_token,quote_token&page='+page,true)
+  return poolTokens(payload,query,page)
+}
+export async function tokens(mints){
+  const payload=await cg('networks/solana/tokens/multi/'+mints.join(','),true)
+  const items=payload.data.flatMap(({attributes:a})=>a&&mints.includes(a.address)?
+    [{...tokenInfo(a),price:numeric(a.price_usd,true),volume:numeric(a.volume_usd?.h24),change:null,reserve:null}]:[])
+  return {items,observedAt:stamp(),sourceUrl:onchainSource,nextPage:null}
 }

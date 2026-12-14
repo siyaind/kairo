@@ -1,6 +1,6 @@
 import {createSolanaReader,isAddress} from '../lib/routes.mjs'
 import links from '../lib/assetlinks.json' with {type:'json'}
-import {research,exitQuote,markets,candles} from '../lib/market.mjs'
+import {research,exitQuote,markets,candles,discover,search,watch,tokens} from '../lib/market.mjs'
 
 // Per-instance burst protection. CDN only caches public market observations.
 const counts=new Map()
@@ -23,7 +23,7 @@ export default async function handler(req,res){
     res.setHeader('Cache-Control','public, max-age=300, s-maxage=86400')
     return res.end(Buffer.from(JSON.stringify(links)))
   }
-  if(path==='ready')return res.json({data:{status:'ok',mode:'portable',coinGecko:process.env.COINGECKO_PRO_API_KEY?'pro':'public',rpc:process.env.SOLANA_RPC_URL?'configured':'public'}})
+  if(path==='ready')return res.json({data:{status:'ok',mode:'live',network:'mainnet-beta',jupiter:process.env.JUPITER_API_KEY?'configured':'keyless',coinGecko:process.env.COINGECKO_PRO_API_KEY?'pro':'public',rpc:process.env.SOLANA_RPC_URL?'configured':'public'}})
   if(!allow(req.headers['x-real-ip']||req.socket.remoteAddress,60)||!allow('*',160))return fail(429,'Please wait a minute and try again.')
   const [,id]=/^markets\/([a-z0-9._-]{1,96})\/candles$/.exec(path)??[]
   const [,address]=/^public-wallets\/(\w+)\/overview$/.exec(path)??[]
@@ -32,7 +32,19 @@ export default async function handler(req,res){
   const amount=u.searchParams.get('amount')??''
   let data, ttl=0
   try{
-    if(path==='markets'&&Number.isInteger(page)&&page>=1&&page<=100){
+    const query=(u.searchParams.get('q')??'').trim()
+    const validQuery=query.length>=2&&query.length<=64&&!/[\u0000-\u001f]/.test(query)
+    const ids=[...new Set((u.searchParams.get('ids')??'').split(','))]
+    const mints=[...new Set((u.searchParams.get('mints')??'').split(','))]
+    if(path==='discover'&&(!query||validQuery)&&Number.isInteger(page)&&page>=1&&page<=10){
+      data=await discover(query,page);ttl=45
+    }else if(path==='search'&&validQuery&&Number.isInteger(page)&&page>=1&&page<=100){
+      data=await search(query,page);ttl=30
+    }else if(path==='watch'&&ids.length<=40&&ids.every(value=>/^[a-z0-9._-]{1,96}$/.test(value))){
+      data=await watch(ids);ttl=30
+    }else if(path==='tokens'&&mints.length<=30&&mints.every(isAddress)){
+      data=await tokens(mints)
+    }else if(path==='markets'&&Number.isInteger(page)&&page>=1&&page<=100){
       data=await markets(page);ttl=page===1?15:30
     }else if(id&&[1,7,30,90].includes(days)){
       data=await candles(id,days);ttl=120

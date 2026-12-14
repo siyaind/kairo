@@ -1,14 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {registerHooks} from 'node:module'
-
-// Resolve the same shared RPC file as the gateway staging script.
-const hooks=registerHooks({resolve(spec,ctx,next){
-  if(spec==='../lib/routes.mjs')return next(new URL('../packages/solana-read/routes.mjs',import.meta.url).href,ctx)
-  return next(spec,ctx)
-}})
-const {default:handler}=await import('../apps/gateway/api/kairo.mjs')
-hooks.deregister()
+import handler from '../apps/gateway/api/kairo.mjs'
 const mint='So11111111111111111111111111111111111111112'
 const timestamp=()=>Math.floor(Date.now()/1000)
 function providers(t){
@@ -37,7 +29,7 @@ test('readiness only exposes configuration status, never provider credentials',a
   process.env.COINGECKO_PRO_API_KEY='mock-cg-secret'
   process.env.SOLANA_RPC_URL='https://rpc.example/?key=mock-rpc-secret'
   const r=await request('ready')
-  assert.deepEqual(r.body.data,{status:'ok',mode:'portable',coinGecko:'pro',rpc:'configured'})
+  assert.deepEqual(r.body.data,{status:'ok',mode:'live',network:'mainnet-beta',jupiter:'keyless',coinGecko:'pro',rpc:'configured'})
   assert.equal(r.headers['Cache-Control'],'private, no-store')
 })
 test('concurrent public reads share requests, failed requests can be retried',async t=>{
