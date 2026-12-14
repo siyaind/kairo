@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics'
 import {useQuery} from '@tanstack/react-query'
 import {api,amountUnits,errorText,money,percent,SOL,USDC,units,type Market,type Balance} from './api'
 import {Action,Card,DataSource,IconButton,images,Status,T,styles,useColors} from './design'
-import {compare,explain,parseMint,portion,SKR,type Research,type Route} from './intelligence'
+import {swapUrl,compare,explain,parseMint,portion,SKR,type Research,type Route} from './intelligence'
 
 export function useRadar(mint:string){
   return useQuery({queryKey:['radar',mint],queryFn:({signal})=>api<Research>('/radar/'+mint,{signal}),enabled:!!mint,staleTime:30000,refetchInterval:60000,retry:false})
@@ -87,7 +87,7 @@ function Swap({mint,symbol}:{mint:string;symbol:string}){
   const labels=sell?[symbol,mint===USDC?'SOL':'USDC']:[mint===USDC?'SOL':'USDC',symbol]
   Alert.alert('Open Jupiter on mainnet?',labels.join(' → ')+'\n\n'+pair.join('\n→ ')+
    '\n\nVerify both mints, enter the amount and review a fresh quote on jup.ag. Only a wallet approval can move funds.',[
-    {text:'Cancel',style:'cancel'},{text:'Open Jupiter',onPress:()=>void Linking.openURL('https://jup.ag/swap/'+pair.join('-')).catch(()=>Alert.alert('Unable to open Jupiter'))}
+    {text:'Cancel',style:'cancel'},{text:'Open Jupiter',onPress:()=>void Linking.openURL(swapUrl(pair[0],pair[1])).catch(()=>Alert.alert('Unable to open Jupiter'))}
    ])
  }
  return <View style={styles.stack}><View style={styles.row}>

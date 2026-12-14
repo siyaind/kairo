@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {parseResearch,exitQuote,mergeSpot} from '../apps/gateway/lib/market.mjs'
-import {compare,parseMint,portion,explain,SKR} from '../apps/mobile-ui/intelligence.ts'
+import {swapUrl,compare,parseMint,portion,explain,SKR} from '../apps/mobile-ui/intelligence.ts'
 
 const sol='So11111111111111111111111111111111111111112'
 const usdc='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -67,4 +67,17 @@ test('quote requests never include a taker or return an executable payload',asyn
   amount='51'
   await assert.rejects(exitQuote(sol,'50'))
   await assert.rejects(exitQuote(usdc,'50'))
+})
+
+test('Jupiter links preserve exact mint direction for buys and sells',()=>{
+  for(const [sell,buy] of [[SKR,usdc],[usdc,SKR],[sol,usdc]]){
+    const link=new URL(swapUrl(sell,buy))
+    assert.equal(link.origin,'https://jup.ag')
+    assert.equal(link.pathname,'/swap')
+    assert.equal(link.searchParams.get('sell'),sell)
+    assert.equal(link.searchParams.get('buy'),buy)
+    assert.equal(link.searchParams.size,2)
+  }
+  assert.throws(()=>swapUrl(sol,sol))
+  assert.throws(()=>swapUrl('SOL',usdc))
 })

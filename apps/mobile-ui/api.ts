@@ -37,11 +37,7 @@ export async function api<T>(path: string, options: {signal?: AbortSignal} = {})
   const timeout = setTimeout(abort, 20000)
   try {
     const url=validatedOrigin()+'/v1'+path
-    let response = await fetch(url,{signal:controller.signal})
-    // Older gateway deployments lack token discovery. Never forward wallet or order requests.
-    if(origin===gateway&&/^\/(discover|search|watch|tokens)\?/.test(path)&&[400,404].includes(response.status)){
-      response=await fetch('https://kairo-seeker-api.vercel.app/v1'+path,{signal:controller.signal})
-    }
+    const response = await fetch(url,{signal:controller.signal})
     const payload = await response.json().catch(() => null)
     if (!response.ok) {
       throw new ApiError(payload?.error?.message || 'The Kairo service could not complete the request.', response.status, payload?.error?.code || 'SERVICE_ERROR')

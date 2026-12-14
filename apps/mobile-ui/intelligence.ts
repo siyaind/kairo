@@ -30,3 +30,9 @@ export function explain(pool:Pool){
   if(!trades)return 'No trades recorded here in the past hour. Check another pool before relying on this price.'
   return pool.sells+' sells and '+pool.buys+' buys in the last hour. Sells made up '+(100*Number(pool.sells)/trades).toFixed(0)+'% of swaps by count. Trade sizes may differ.'
 }
+
+// Jupiter resolves both legs by mint. Symbol paths can silently open a default pair.
+export function swapUrl(sell:string,buy:string){
+  if(!isAddress(sell)||!isAddress(buy)||sell===buy)throw Error('Invalid Solana pair')
+  return 'https://jup.ag/swap?buy='+buy+'&sell='+sell
+}
