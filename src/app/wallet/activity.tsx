@@ -1,5 +1,2 @@
-import { WalletFeatureActivity } from '@/features/wallet/wallet-feature-activity'
-
-export default function WalletActivity() {
-  return <WalletFeatureActivity />
-}
+import {Redirect} from 'expo-router'
+export default function Mainnet(){return <Redirect href="/"/>}

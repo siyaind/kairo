@@ -1,10 +1,5 @@
 import { atom, computed } from 'nanostores'
-import {
-  createSolanaDevnet,
-  createSolanaLocalnet,
-  createSolanaMainnet,
-  createSolanaTestnet,
-} from '@wallet-ui/react-native-kit'
+import { createSolanaMainnet } from '@wallet-ui/react-native-kit'
 import type { SolanaClusterId } from '@wallet-ui/react-native-kit'
 
 import type { SyncCache } from '@/features/cluster/data-access/sync-cache'
@@ -25,40 +20,10 @@ interface ClusterStoreState {
   clusters: AppCluster[]
 }
 
-interface StoredCluster {
-  id: SolanaClusterId
-  url?: string
-}
-
-interface StoredClusterState {
-  clusterId?: SolanaClusterId
-  clusters?: StoredCluster[]
-}
-
-const DEFAULT_CLUSTER_ID = 'solana:devnet' as SolanaClusterId
-
+const DEFAULT_CLUSTER_ID = 'solana:mainnet' as SolanaClusterId
 export const DEFAULT_CLUSTERS = [
-  {
-    id: 'solana:devnet' as SolanaClusterId,
-    label: 'Devnet',
-    url: 'https://api.devnet.solana.com',
-  },
-  {
-    id: 'solana:testnet' as SolanaClusterId,
-    label: 'Testnet',
-    url: 'https://api.testnet.solana.com',
-  },
-  {
-    id: 'solana:localnet' as SolanaClusterId,
-    label: 'Localhost',
-    url: '',
-  },
-  {
-    id: 'solana:mainnet' as SolanaClusterId,
-    label: 'Mainnet',
-    url: '',
-  },
-] as const satisfies readonly Omit<AppCluster, 'isEnabled'>[]
+ { id: DEFAULT_CLUSTER_ID, label:'Mainnet', url:'https://api.mainnet-beta.solana.com' },
+] as const
 
 function createAppCluster(cluster: Omit<AppCluster, 'isEnabled'>): AppCluster {
   const url = cluster.url.trim()
@@ -82,18 +47,7 @@ function createSolanaCluster(cluster: AppCluster) {
     return null
   }
 
-  switch (cluster.id) {
-    case 'solana:devnet':
-      return createSolanaDevnet({ label: cluster.label, url: cluster.url })
-    case 'solana:localnet':
-      return createSolanaLocalnet({ label: cluster.label, url: cluster.url })
-    case 'solana:mainnet':
-      return createSolanaMainnet({ label: cluster.label, url: cluster.url })
-    case 'solana:testnet':
-      return createSolanaTestnet({ label: cluster.label, url: cluster.url })
-    default:
-      return null
-  }
+  return createSolanaMainnet({label:cluster.label,url:cluster.url})
 }
 
 function findEnabledCluster(clusters: AppCluster[], clusterId: SolanaClusterId | string | undefined) {
@@ -119,42 +73,9 @@ function getEnabledSolanaCluster(clusters: AppCluster[], clusterId: SolanaCluste
   return solanaCluster
 }
 
-function getStoredClusterState(value: unknown): StoredClusterState {
-  if (typeof value === 'string') {
-    return { clusterId: value as SolanaClusterId }
-  }
-
-  if (!value || typeof value !== 'object') {
-    return {}
-  }
-
-  return value as StoredClusterState
-}
-
-function normalizeState(value: unknown) {
-  const stored = getStoredClusterState(value)
-  const clusters = DEFAULT_CLUSTERS.map((cluster) => {
-    const storedCluster = stored.clusters?.find((item) => item.id === cluster.id)
-    return createAppCluster({
-      ...cluster,
-      url: storedCluster?.url ?? cluster.url,
-    })
-  })
-  const fallbackCluster = findFallbackCluster(clusters, stored.clusterId)
-
-  return fallbackCluster ? { clusterId: fallbackCluster.id, clusters } : createDefaultState()
-}
-
-function serializeState(state: ClusterStoreState): StoredClusterState {
-  return {
-    clusterId: state.clusterId,
-    clusters: state.clusters.map(({ id, url }) => ({ id, url })),
-  }
-}
-
 export function createClusterStore(context: ClusterStoreContext) {
-  const { cache } = context
-  const initialState = normalizeState(cache.get())
+  // Ignore any custom network cached by an earlier release.
+  const initialState = createDefaultState()
   const $clusterId = atom(initialState.clusterId)
   const $clusters = atom(initialState.clusters)
   const $cluster = computed([$clusters, $clusterId], (clusters, clusterId) =>
@@ -173,7 +94,7 @@ export function createClusterStore(context: ClusterStoreContext) {
       throw new Error('At least one cluster must have an RPC URL.')
     }
 
-    cache.set(serializeState(state))
+    context.cache.set(state)
     $clusters.set(state.clusters)
     $clusterId.set(state.clusterId)
   }
@@ -192,17 +113,8 @@ export function createClusterStore(context: ClusterStoreContext) {
     setState({ ...state, clusterId })
   }
 
-  function updateClusterUrl(clusterId: SolanaClusterId, url: string) {
-    const state = getState()
-    const clusters = state.clusters.map((cluster) =>
-      cluster.id === clusterId ? createAppCluster({ ...cluster, url }) : cluster,
-    )
-    const nextClusterId = findFallbackCluster(clusters, state.clusterId)?.id ?? DEFAULT_CLUSTER_ID
-
-    setState({
-      clusterId: nextClusterId,
-      clusters,
-    })
+  function updateClusterUrl() {
+    throw new Error('The mainnet endpoint is fixed in this build.')
   }
 
   return {

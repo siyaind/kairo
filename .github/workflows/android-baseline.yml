@@ -1,6 +1,7 @@
 name: Kairo Android
 on:
   push:
+    branches: ["**"]
     paths-ignore:
       - "docs/**/*.md"
       - "docs/screenshots/**"

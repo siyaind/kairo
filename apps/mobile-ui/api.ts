@@ -1,17 +1,8 @@
-import * as SecureStore from 'expo-secure-store'
-import { practice } from './device'
-
-export type Mode = 'DEMO' | 'LIVE'
 export type ThemeName = 'dark' | 'light'
 export const SOL = 'So11111111111111111111111111111111111111112'
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
-export const assets = [
-  { id: 'usd-coin', symbol: 'USDC', mint: USDC, decimals: 6 },
-  { id: 'solana', symbol: 'SOL', mint: SOL, decimals: 9 },
-] as const
-
 export type Market = {
-  id: string; name: string; symbol: string; priceUsd: string | null; change24hPct: string | null
+  image?:string; id: string; name: string; symbol: string; priceUsd: string | null; change24hPct: string | null
   volume24hUsd: string | null; marketCapUsd: string | null; asOf: string | null
 }
 export type Feed<T> = {
@@ -20,16 +11,10 @@ export type Feed<T> = {
 }
 export type Candle = { time: string; open: string; high: string; low: string; close: string }
 export type Balance = { mint: string; decimals: number; amountBaseUnits: string }
-export type Account = { mode: 'DEMO'; id: string; epoch: number; balances: Balance[] }
-export type Quote = {
-  quoteId: string; mode: 'DEMO'; epoch: number; inputMint: string; outputMint: string
-  amountBaseUnits: string; outputBaseUnits: string; minOutputBaseUnits: string; expiresAt: string
-  grossOutputBaseUnits: string; feeBaseUnits: string; impactBaseUnits: string
-}
-export type Receipt = { receiptId: string; status: 'SIMULATED'; type: string; createdAt: string }
-export const gateway='https://kairo-seeker-api.vercel.app'
-const origin = process.env.EXPO_PUBLIC_API_URL || gateway
-export const portable = origin===gateway
+export const gateway='https://kairo-six-swart.vercel.app'
+const origin=process.env.EXPO_PUBLIC_API_URL||gateway
+export type Token={mint:string;symbol:string;name:string;price:string|null;change:string|null;volume:string|null;reserve:string|null;image?:string}
+export type Tokens={items:Token[];observedAt:string;sourceUrl:string;nextPage:number|null}
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly code: string) { super(message) }
 }
@@ -44,22 +29,19 @@ function validatedOrigin() {
   return url.origin
 }
 
-export async function api<T>(path: string, options: { token?: string; body?: unknown; signal?: AbortSignal; method?: 'DELETE' } = {}): Promise<T> {
+export async function api<T>(path: string, options: {signal?: AbortSignal} = {}): Promise<T> {
   const controller = new AbortController()
   const abort = () => controller.abort()
   options.signal?.addEventListener('abort', abort)
   if (options.signal?.aborted) controller.abort()
   const timeout = setTimeout(abort, 20000)
   try {
-    const response = await fetch((path.startsWith('/radar/')||path.startsWith('/exit/')?gateway:validatedOrigin()) + '/v1' + path, {
-      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
-      headers: {
-        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(options.token ? { Authorization: 'Bearer ' + options.token } : {}),
-      },
-      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
-      signal: controller.signal,
-    })
+    const url=validatedOrigin()+'/v1'+path
+    let response = await fetch(url,{signal:controller.signal})
+    // Older gateway deployments lack token discovery. Never forward wallet or order requests.
+    if(origin===gateway&&/^\/(discover|search|watch|tokens)\?/.test(path)&&[400,404].includes(response.status)){
+      response=await fetch('https://kairo-seeker-api.vercel.app/v1'+path,{signal:controller.signal})
+    }
     const payload = await response.json().catch(() => null)
     if (!response.ok) {
       throw new ApiError(payload?.error?.message || 'The Kairo service could not complete the request.', response.status, payload?.error?.code || 'SERVICE_ERROR')
@@ -72,27 +54,6 @@ export async function api<T>(path: string, options: { token?: string; body?: unk
   }
 }
 
-let session: Promise<string> | undefined
-export function getDemoToken(): Promise<string> {
-  if (!session) {
-    session = (async () => {
-      const key = 'kairo.demo.guest.v1'
-      const keyOptions = { keychainService: 'kairo.demo.' + validatedOrigin().replace(/[^a-zA-Z0-9]/g, '_') }
-      const current = await SecureStore.getItemAsync(key, keyOptions)
-      if (current) return current
-      const {token} = await api<{token: string}>('/demo/guest', {body: {}})
-      if (!token) throw new Error('Demo session could not be created.')
-      await SecureStore.setItemAsync(key, token, keyOptions)
-      return token
-    })().catch((error: unknown) => { session = undefined; throw error })
-  }
-  return session
-}
-
-export async function demo<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  if(portable)return await practice(path,body,()=>api<Feed<Market>>('/markets?page=1',{signal})) as T
-  return api<T>('/demo/' + path, { token: await getDemoToken(), body, signal })
-}
 export function amountUnits(input: string, decimals: number): string | null {
   if (input.length > 64 || !/^\d+(\.\d+)?$/.test(input)) return null
   const [whole, fraction = ''] = input.split('.')

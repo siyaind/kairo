@@ -1,5 +1,2 @@
-import { SettingsFeatureEntry } from '@/features/settings/settings-feature-entry'
-
-export default function Settings() {
-  return <SettingsFeatureEntry />
-}
+import {Redirect} from 'expo-router'
+export default function Mainnet(){return <Redirect href="/"/>}

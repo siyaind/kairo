@@ -2,7 +2,7 @@ import { Account, type SignInPayload, type SolanaClusterId } from '@wallet-ui/re
 
 import { WalletSignInSession } from '@/features/wallet/util/create-sign-in-session'
 
-export const APP_DOMAIN = 'kairo-seeker-api.vercel.app'
+export const APP_DOMAIN = 'kairo-six-swart.vercel.app'
 export const APP_URI = 'https://' + APP_DOMAIN
 export const EXPIRES_AT_SECONDS = 60
 

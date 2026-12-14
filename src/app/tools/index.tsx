@@ -1,5 +1,2 @@
-import { ToolsFeatureEntry } from '@/features/tools/tools-feature-entry'
-
-export default function Tools() {
-  return <ToolsFeatureEntry />
-}
+import {Redirect} from 'expo-router'
+export default function Mainnet(){return <Redirect href="/"/>}

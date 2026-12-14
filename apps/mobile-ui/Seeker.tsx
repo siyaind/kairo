@@ -22,7 +22,7 @@ function Identity({address}:{address:Address}){
 
 const widgets=[['Radar','Market Radar','4 × 2','SOL price and pool move'],['Skr','SKR Tracker','2 × 2','SKR price and market research'],['Brief','EVE Insights','4 × 2','Top pool and available reserves'],['Pulse','Portfolio Pulse','2 × 2','Private shortcut · amounts hidden'],['Quick','Quick Actions','4 × 1','Scan   /   Radar   /   Trade']] as const
 
-export function Seeker({back,tools,open}:{back:()=>void;tools:()=>void;open:(mint:string)=>void}){
+export function Seeker({back,open}:{back:()=>void;open:(mint:string)=>void}){
   const c=useColors(),wallet=useMobileWallet(),{cluster}=useAppCluster()
   const [busy,setBusy]=useState(false),[proof,setProof]=useState(''),[choice,choose]=useState(0)
   const [kind,label,size,detail]=widgets[choice]
@@ -48,7 +48,7 @@ export function Seeker({back,tools,open}:{back:()=>void;tools:()=>void;open:(min
       </>:<><T>Connect a compatible Android wallet to check your Seeker identity and sign a message.</T>
       <Action primary disabled={busy} onPress={()=>void action(wallet.connect)}>Connect wallet</Action></>}
       {proof&&<T kind="caption" color={c.action}>{proof}</T>}
-      <Action onPress={tools}>Sign-in and transaction checks</Action>
+
     </Card>
     <View style={styles.between}><T kind="title">Launcher widgets</T><T kind="caption" color={c.muted}>{size}</T></View>
     <View style={{backgroundColor:'#24203F',padding:18,gap:7,borderRadius:22,borderWidth:1,borderColor:'#51486F',width:size==='2 × 2'?'65%':'100%',alignSelf:'center'}}>

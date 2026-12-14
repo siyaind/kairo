@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native'
+import {parseMint} from './intelligence'
+import React, {useRef,useEffect,useState} from 'react'
+import { FlatList, Image, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import Svg, { Line, Polyline } from 'react-native-svg'
-import { api, errorText, money, percent, type Candle, type Feed, type Market } from './api'
+import { api, errorText, money, percent, SOL, USDC, type Token,type Tokens,type Candle, type Feed, type Market } from './api'
 import { Action, Card, DataSource, Icon, IconButton, Status, T, styles, useColors } from './design'
 
 export function useMarkets(page=1) {
@@ -20,19 +21,50 @@ export function MarketRow({market,onPress}:{market:Market;onPress:()=>void}) {
     <View style={{alignItems:'flex-end'}}><T kind="label">{money(market.priceUsd)}</T><T kind="caption" color={change===null?c.muted:Number(change)<0?c.negative:c.positive}>{percent(change)}</T></View>
   </Pressable>
 }
-export function Markets({onOpen,watch,initialWatch=false}:{onOpen:(m:Market)=>void;watch:string[];initialWatch?:boolean}) {
-  const [page,setPage]=useState(1),[search,setSearch]=useState(''),[watchOnly,setWatchOnly]=useState(initialWatch)
-  const result=useMarkets(page),c=useColors(), needle=search.trim().toLowerCase()
-  const rows=(result.data?.items??[]).filter(m=>(!watchOnly||watch.includes(m.id))&&(!needle||[m.name,m.symbol,m.id].some(x=>x.toLowerCase().includes(needle))))
-  return <FlatList data={rows} keyExtractor={m=>m.id} renderItem={({item})=><MarketRow market={item} onPress={()=>onOpen(item)}/>} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:20,paddingVertical:16,paddingBottom:36}} refreshControl={<RefreshControl refreshing={result.isRefetching} onRefresh={()=>void result.refetch()} tintColor={c.action}/>}
-    ListHeaderComponent={<View style={styles.stack}><T kind="heading">Markets</T>
-      <View style={[styles.row,{borderRadius:12,paddingHorizontal:14,backgroundColor:c.surfaceRaised}]}><Icon name="search-outline" color={c.muted} size={20}/><TextInput value={search} onChangeText={setSearch} placeholder="Filter this market page" placeholderTextColor={c.muted} accessibilityLabel="Filter markets by name, symbol or ID" style={{flex:1,minHeight:48,color:c.text,fontSize:15,fontFamily:'KairoManrope'}} autoCapitalize="none" autoCorrect={false}/>{search.length>0&&<IconButton label="Clear search" name="close-outline" onPress={()=>setSearch('')}/>}</View>
-      <View style={styles.row}>{['All assets','Watchlist'].map((name,i)=><Action key={name} primary={watchOnly===Boolean(i)} onPress={()=>setWatchOnly(Boolean(i))}>{name}</Action>)}</View>
-      <View style={styles.between}><T kind="title">{watchOnly?'Watched assets':'Market prices'}</T><T kind="caption" color={c.muted}>Price / 24h</T></View></View>}
-    ListEmptyComponent={<View style={{marginTop:16}}>{result.isPending?<Status message="Loading market data…"/>:result.isError?<Status message={errorText(result.error)} retry={()=>void result.refetch()}/>:<Status message={watchOnly?'No watched assets on this page. Open an asset and select the star to follow it.':'No assets match this filter on this page.'}/>}</View>}
-    ListFooterComponent={<View style={{gap:6}}>{result.data&&<DataSource name={sourceName(result.data)} url={result.data.sourceUrl} when={result.data.observedAt} stale={result.data.freshness==='stale'}/>}
-      {(page>1||result.data?.nextPage!=null)&&<View style={styles.between}><Action disabled={page===1} onPress={()=>setPage(page-1)}>Previous</Action><T kind="caption">Page {page}</T><Action disabled={result.data?.nextPage==null} onPress={()=>{if(result.data?.nextPage!=null)setPage(result.data.nextPage)}}>Next</Action></View>}</View>}
-  />
+export function useTokens(q:string,page:number,enabled=true){
+ return useQuery({queryKey:['pools',q,page],enabled,queryFn:({signal})=>api<Tokens>('/discover?page='+page+'&q='+encodeURIComponent(q),{signal}),retry:false,staleTime:30000,refetchInterval:60000})
+}
+export function useWatch(ids:string[]){
+ const key=ids.join(',')
+ return useQuery({queryKey:['watch',key],enabled:!!key,queryFn:async({signal})=>{
+  const feeds:Feed<Market>[]=[]
+  for(let i=0;i<ids.length;i+=40)feeds.push(await api<Feed<Market>>('/watch?ids='+encodeURIComponent(ids.slice(i,i+40).join(',')),{signal}))
+  return {...feeds[0],items:feeds.flatMap(f=>f.items)}
+ },retry:false,refetchInterval:60000,staleTime:30000})
+}
+export function TokenRow({token:t,open}:{token:Token;open:(mint:string)=>void}){
+ const c=useColors()
+ return <Pressable accessibilityRole="button" onPress={()=>open(t.mint)} style={[styles.between,{paddingVertical:13,borderBottomColor:c.line,borderBottomWidth:1}]}>
+  <View style={[styles.row,{flex:1}]}><View style={{width:38,height:38,borderRadius:19,backgroundColor:c.surfaceRaised,alignItems:'center',justifyContent:'center'}}>{t.image?<Image source={{uri:t.image}} style={{width:38,height:38,borderRadius:19}}/>:<T kind="label" color={c.action}>{t.symbol.slice(0,2)}</T>}</View>
+   <View style={{flex:1}}><T kind="label" numberOfLines={1}>{t.symbol}  ·  {t.name}</T><T kind="caption" color={c.muted}>{t.mint.slice(0,5)}…{t.mint.slice(-5)}</T></View></View>
+  <View style={{alignItems:'flex-end'}}><T kind="label">{money(t.price)}</T><T kind="caption" color={t.change===null?c.muted:Number(t.change)<0?c.negative:c.positive}>{percent(t.change)}</T></View>
+ </Pressable>
+}
+export function Markets({onOpen,watch,research}:{onOpen:(m:Market)=>void;watch:string[];research:(mint:string)=>void}){
+ const [page,setPage]=useState(1),[search,setSearch]=useState(''),[section,sectionTo]=useState(0),[q,setQ]=useState('')
+ const c=useColors(),mint=parseMint(search.trim())
+ const list=useRef<FlatList<Market|Token>>(null)
+ useEffect(()=>{const timer=setTimeout(()=>setQ(search.trim()),440);return()=>clearTimeout(timer)},[search])
+ const waiting=q!==search.trim(),short=q.length===1
+ const pools=useTokens(q,page,section===0&&!mint&&!waiting&&!short)
+ const coins=useQuery({queryKey:['catalog',q,page],enabled:section===1&&!mint&&!waiting&&!short,queryFn:({signal})=>api<Feed<Market>>(q?'/search?q='+encodeURIComponent(q)+'&page='+page:'/markets?page='+page,{signal}),staleTime:30000,refetchInterval:60000,retry:false})
+ const starred=useWatch(watch)
+ const result=section===0?pools:section===1?coins:starred
+ const rows:(Token|Market)[]=waiting||mint||short?[]:section===0?pools.data?.items??[]:section===1?coins.data?.items??[]:(starred.data?.items??[]).filter(m=>(m.symbol+' '+m.name).toLowerCase().includes(q.toLowerCase()))
+ function changePage(n:number){setPage(n);list.current?.scrollToOffset({offset:0,animated:false})}
+ const empty=mint?<Action primary onPress={()=>research(mint)}>Research this Solana mint</Action>:short?<Status message="Type at least two characters."/>:section===2&&!watch.length?<Status message="Star a coin in Global to follow it."/>:waiting||result.isPending?<Status message="Searching CoinGecko…"/>:result.error?<Status message={errorText(result.error)} retry={()=>void result.refetch()}/>:<Status message="No matches. Try another name or paste a Solana mint."/>
+ return <FlatList ref={list} data={rows} keyExtractor={m=>'mint' in m?m.mint:m.id} renderItem={({item})=>'mint' in item?<TokenRow token={item} open={research}/>:<MarketRow market={item} onPress={()=>onOpen(item)}/>} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:18,paddingBottom:42}}
+  refreshControl={<RefreshControl refreshing={result.isRefetching} onRefresh={()=>{if(!mint&&!short&&!waiting&&(section!==2||watch.length))void result.refetch()}} tintColor={c.action}/>}
+  ListHeaderComponent={<View style={{gap:14,marginBottom:12}}>
+   <T kind="heading">Markets</T>
+   <View style={[styles.row,{borderRadius:14,paddingHorizontal:12,backgroundColor:c.surfaceRaised}]}><Icon name="search-outline" color={c.muted}/>
+   <TextInput value={search} onChangeText={v=>{setSearch(v);setPage(1)}} onSubmitEditing={()=>mint&&research(mint)} placeholder="Name, symbol or Solana mint" placeholderTextColor={c.muted} accessibilityLabel="Search tokens" style={{flex:1,minHeight:50,color:c.text,fontSize:15}} autoCapitalize="none" maxLength={96} autoCorrect={false}/>{!!search&&<IconButton label="Clear" name="close-outline" onPress={()=>{setSearch('');setPage(1)}}/>}</View>
+   <View style={styles.row}>{['Solana','Global','Watchlist'].map((name,i)=><Pressable key={name} onPress={()=>{sectionTo(i);setPage(1)}} style={{flex:1,alignItems:'center',justifyContent:'center',minHeight:44,borderRadius:13,backgroundColor:section===i?c.action:c.surfaceRaised}}><T kind="label" color={section===i?c.onAction:c.text}>{name}</T></Pressable>)}</View>
+   <T kind="caption" color={c.muted}>{section===0?(q?'Solana pool matches':'Trending Solana pools')+' · GeckoTerminal':'Market price · CoinGecko'}   /   24h</T>
+  </View>}
+  ListEmptyComponent={empty}
+  ListFooterComponent={<View>{result.data&&rows.length>0&&<DataSource name={section===0?'Powered by GeckoTerminal':'Data provided by CoinGecko'} url={result.data.sourceUrl} when={result.data.observedAt} stale={!!result.error}/>}
+  {!mint&&!waiting&&section!==2&&(page>1||!!result.data?.nextPage)&&<View style={styles.between}><Action disabled={page===1} onPress={()=>changePage(page-1)}>Previous</Action><T>Page {page}</T><Action disabled={!result.data?.nextPage} onPress={()=>changePage(page+1)}>Next</Action></View>}</View>}/>
 }
 function Chart({items}:{items:Candle[]}) {
   const c=useColors()
@@ -45,7 +77,7 @@ function Chart({items}:{items:Candle[]}) {
     {[16,65,118].map(y=><Line key={y} x1={0} x2={316} y1={y} y2={y} stroke={c.line} strokeWidth={0.8}/>)}<Polyline points={points} fill="none" stroke={c.action} strokeWidth={2.5} strokeLinejoin="round"/>
     </Svg><View style={styles.between}><T kind="caption" color={c.muted}>{new Date(start).toLocaleDateString()}</T><T kind="caption" color={c.muted}>{new Date(end).toLocaleDateString()}</T></View></View>
 }
-export function AssetDetail({market,watched,onWatch,onBack,onTrade,onEve,canTrade}:{market:Market;watched:boolean;onWatch:()=>void;onBack:()=>void;onTrade:()=>void;onEve:()=>void;canTrade:boolean}) {
+export function AssetDetail({market,watched,onWatch,onBack,research,onEve}:{market:Market;watched:boolean;onWatch:()=>void;onBack:()=>void;research:(mint:string)=>void;onEve:()=>void}) {
   const [days,setDays]=useState(7),c=useColors()
   const series=useQuery({queryKey:['candles',market.id,days],queryFn:({signal})=>api<Feed<Candle>>('/markets/'+encodeURIComponent(market.id)+'/candles?days='+days,{signal}),staleTime:60000,retry:false})
   return <ScrollView contentContainerStyle={{paddingHorizontal:20,paddingBottom:32,gap:18}}>
@@ -56,6 +88,6 @@ export function AssetDetail({market,watched,onWatch,onBack,onTrade,onEve,canTrad
       {series.isPending?<T color={c.muted}>Loading chart…</T>:series.data?<Chart items={series.data.items}/>:<Status message={errorText(series.error)} retry={()=>void series.refetch()}/>}
       {series.data&&<DataSource url={series.data.sourceUrl} when={series.data.observedAt} name={sourceName(series.data)} stale={series.data.freshness==='stale'}/>}</Card>
     <Card>{[['Market cap',market.marketCapUsd],['24h volume',market.volume24hUsd]].map(([key,value])=><View key={key} style={styles.between}><T color={c.muted}>{key}</T><T kind="label">{money(value,true)}</T></View>)}<DataSource when={market.asOf}/></Card>
-    {canTrade&&['solana','usd-coin'].includes(market.id)&&<Action primary onPress={onTrade}>Review a Demo trade</Action>}<Action icon="sparkles-outline" onPress={onEve}>Ask EVE about this asset</Action>
+    {['solana','usd-coin'].includes(market.id)&&<Action primary onPress={()=>research(market.id==='solana'?SOL:USDC)}>Open Solana pools</Action>}<Action icon="sparkles-outline" onPress={onEve}>Ask EVE about this asset</Action>
   </ScrollView>
 }

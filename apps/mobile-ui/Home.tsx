@@ -1,46 +1,32 @@
-import React,{useState} from 'react'
-import {Image, Pressable, RefreshControl, ScrollView, View} from 'react-native'
-import {assets, type Account, type Balance, type Feed,type Market,type Mode,units} from './api'
-import {Action,Card,DataSource,Icon,IconButton,images,Status,T,styles,useColors,type IconName} from './design'
+import React from 'react'
+import {Pressable,RefreshControl,ScrollView,View} from 'react-native'
+import {type Feed,type Market,money,percent} from './api'
+import {Card,DataSource,Icon,T,styles,useColors} from './design'
+import {MarketRow,TokenRow,useTokens} from './markets'
 import {useRadar} from './Radar'
-import {SOL,money,percent} from './api'
-import {MarketRow} from './markets'
+import {SKR} from './intelligence'
 
-export type Wallet = {
-  address?:string; connecting?:boolean; connect:()=>Promise<unknown>; disconnect:()=>Promise<unknown>
-  loadOverview?:(address:string,signal:AbortSignal)=>Promise<{balances:Balance[]; asOf:string; network:'mainnet-beta';source:string}>
-}
-export function Home({mode,account,error,live,liveError,wallet,feed,watch,onWallet,onOpen,onTab,onEve,onActivity,onRefresh,refreshing,watchError,onRadar,onScan,onHub}:{onRadar:()=>void;onScan:()=>void;onHub:()=>void;mode:Mode;account?:Account;error?:string;live?:Awaited<ReturnType<NonNullable<Wallet['loadOverview']>>>;liveError?:string;wallet?:Wallet;feed?:Feed<Market>;watch:string[];watchError?:string;onWallet:()=>void;onOpen:(m:Market)=>void;onTab:(tab:'Markets'|'Trade'|'Wealth'|'Portfolio')=>void;onEve:()=>void;onActivity:()=>void;onRefresh:()=>void;refreshing:boolean}){
-  const c=useColors(),[hidden,hide]=useState(false)
-  const radar=useRadar(SOL),pool=radar.data?.pools[0]
-  const balances=mode==='DEMO'?account?.balances:live?.balances
-  const asset=mode==='DEMO'?assets[0]:assets[1], raw=balances?.find(b=>b.mint===asset.mint)?.amountBaseUnits
-  const n=balances&&(mode==='DEMO'||raw!=null)?units(raw??'0',asset.decimals):null
-  const [integer,frac]=n?.split('.')??[]
-  const display=integer?.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(frac?'.'+frac:'')
-  const list=feed?.items.filter(m=>watch.includes(m.id))??[]
-  const actions:[IconName,string,()=>void][]=[['swap-horizontal-outline','Trade',()=>onTab('Trade')],['scan-outline','Scan',onScan],['analytics-outline','Radar',onRadar],['phone-portrait-outline','Seeker',onActivity]]
-  return <ScrollView contentContainerStyle={{padding:20,paddingTop:10,paddingBottom:32,gap:20}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.action}/>}>
-    <View style={styles.between}><T kind="heading">Overview</T><Pressable accessibilityRole="button" onPress={onHub} style={[styles.row,{minHeight:44}]}><Icon name="grid-outline" size={16} color={c.action}/><T kind="label" color={c.action}>Widgets</T></Pressable></View>
-    <Card style={{backgroundColor:c.surface,padding:18,gap:6}}>
-      <View style={styles.between}><T kind="caption" color={c.muted}>{mode==='DEMO'?'Available virtual balance':'Wallet SOL balance'}</T><IconButton label={hidden?'Show balance':'Hide balance'} name={hidden?'eye-off-outline':'eye-outline'} onPress={()=>hide(!hidden)}/></View>
-      <View style={[styles.row,{alignItems:'baseline',flexWrap:'wrap'}]}><T kind="hero">{hidden?'••••':n==null?'—':display}</T><T kind="label" color={c.action}>{asset.symbol}</T></View>
-      <View style={[styles.between,{marginTop:8,paddingTop:12,borderTopWidth:1,borderTopColor:c.line}]}><T kind="caption" color={c.muted}>{mode==='DEMO'?'Demo ledger':wallet?.address?wallet.address.slice(0,6)+'…'+wallet.address.slice(-5):'Self-custody wallet'}</T><Pressable onPress={()=>mode==='LIVE'&&!wallet?.address?onWallet():onTab('Portfolio')} accessibilityRole="button" style={{minHeight:48,justifyContent:'center'}}><T kind="label" color={c.action}>{mode==='LIVE'&&!wallet?.address?'Connect wallet':'View portfolio'} ↗</T></Pressable></View>
+export function Home({address,onWallet,refreshed,refresh,scan,hub,browse,research,watch,onOpen}:{
+ address?:string;onWallet:()=>void;refreshed:boolean;refresh:()=>void;scan:()=>void;hub:()=>void;browse:()=>void;
+ research:(mint:string)=>void;watch?:Feed<Market>;onOpen:(market:Market)=>void}){
+ const c=useColors(),query=useRadar(SKR),tokens=useTokens('',1)
+ const asset=query.data,pool=asset?.pools[0]
+ return <ScrollView contentContainerStyle={{padding:18,gap:16,paddingBottom:40}} refreshControl={<RefreshControl refreshing={refreshed} tintColor={c.action} onRefresh={()=>{refresh();void query.refetch();void tokens.refetch()}}/>}>
+   <View style={styles.between}><T kind="heading">Market pulse</T><Pressable onPress={onWallet} style={[styles.row,{minHeight:44}]}><Icon name="wallet-outline" color={c.action} size={18}/><T kind="label" color={c.action}>{address?address.slice(0,4)+'…'+address.slice(-4):'Connect'}</T></Pressable></View>
+   <Pressable accessibilityRole="button" onPress={()=>research(SKR)}>
+    <Card style={{backgroundColor:'#211B3D',borderColor:'#5B5089',borderRadius:24,padding:20,gap:15}}>
+     <View style={styles.between}><T kind="label" color="#D0BBFF">SKR   /   SEEKER</T><T kind="label" color={pool?.change&&+pool.change>=0?'#7EF3CB':'#FFC4CC'}>{percent(pool?.change)} · 24h</T></View>
+     <T kind="hero" color="#FFFFFF">{money(asset?.price)}</T>
+     <View style={styles.between}>{[['Pool reserves',money(pool?.reserve,true)],['24h volume',money(pool?.volume,true)]].map(([label,v])=><View key={label}><T kind="caption" color="#C4BDD9">{label}</T><T kind="amount" color="white">{v}</T></View>)}</View>
+     <View style={[styles.between,{borderTopWidth:1,borderTopColor:'#514770',paddingTop:14}]}><T kind="label" color="#DDD0FF">{asset?'Compare exit sizes':'Open SKR research'}</T><Icon name="arrow-forward" color="#DDCAFF"/></View>
     </Card>
-    {mode==='LIVE'&&live&&<T kind="caption" color={c.muted}>{live.source} · mainnet-beta · {new Date(live.asOf).toLocaleString()}</T>}
-    {(mode==='DEMO'?error:liveError)&&<Status message={(mode==='DEMO'?error:liveError)!} retry={onRefresh}/>}
-    <View style={styles.row}>{actions.map(([icon,title,fn])=><Pressable key={title} accessibilityRole="button" onPress={fn} style={({pressed})=>({flex:1,minHeight:70,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:c.surfaceRaised,gap:5,opacity:pressed?0.7:1})}><Icon name={icon} color={c.action} size={22}/><T kind="caption">{title}</T></Pressable>)}</View>
-    <Pressable accessibilityRole="button" onPress={onRadar}><Card style={{borderColor:c.action}}>
-      <View style={styles.between}><T kind="label" color={c.action}>SOL   /   MARKET RADAR</T><Icon name="arrow-forward-outline" color={c.action}/></View>
-      <T kind="title">What could you sell for?</T>
-      {pool?<View style={styles.between}><View><T kind="caption" color={c.muted}>Pool · {pool.name}</T><T kind="amount">{money(pool.reserve,true)}</T></View>
-      <View><T kind="caption" color={c.muted}>24h volume</T><T kind="amount">{money(pool.volume,true)}</T></View></View>:<T kind="caption">{radar.isPending?'Loading Solana pools…':'Explore pools and compare a Jupiter estimate.'}</T>}
-      <T kind="caption" color={c.action}>Compare exit sizes  ↗</T>
-    </Card></Pressable>
-    {pool&&<DataSource name="Powered by GeckoTerminal" when={radar.data?.observedAt} url={radar.data?.sourceUrl}/>}
-    <Pressable accessibilityRole="button" onPress={onEve} style={({pressed})=>({opacity:pressed?0.75:1})}><Card style={{flexDirection:'row',alignItems:'center',gap:12}}>
-      <Image source={images.avatar} resizeMode="contain" style={{width:58,height:64}}/><View style={{flex:1,gap:4}}><T kind="label" color={c.action}>EVE · Daily insight</T><T>{pool?.change!=null?'SOL moved '+percent(pool.change)+' in the '+pool.name+' pool over 24h. Ask about the wider market.':'Explore an asset with EVE.'}</T><T kind="caption" color={c.muted}>Ask a question ↗</T></View>
-    </Card></Pressable>
-    <View><T kind="title">Watchlist</T>{list.map(m=><MarketRow key={m.id} market={m} onPress={()=>onOpen(m)}/>)}{list.length>0&&feed&&<DataSource name={feed.attribution} url={feed.sourceUrl} when={feed.observedAt} stale={feed.freshness==='stale'}/>}{list.length===0&&<View style={{paddingVertical:14,gap:12}}><T color={c.muted}>{watchError??(watch.length?'Market prices for your watchlist are unavailable.':'Star an asset in Markets to follow its price.')}</T><Action onPress={()=>onTab('Markets')}>Explore markets</Action></View>}</View>
-  </ScrollView>
+   </Pressable>
+   <View style={[styles.between,{marginVertical:-8}]}><DataSource name="Powered by GeckoTerminal" when={asset?.observedAt} url={asset?.sourceUrl} stale={!!query.error}/></View>
+   <View style={styles.row}>{([['Find token','search-outline',browse],['Scan QR','scan-outline',scan],['Widgets','grid-outline',hub]] as const).map(([title,icon,tap])=><Pressable key={title} accessibilityRole="button" onPress={tap} style={{flex:1,alignItems:'center',paddingVertical:12,borderRadius:16,backgroundColor:c.surfaceRaised,gap:6}}><Icon name={icon} color={c.action}/><T kind="caption">{title}</T></Pressable>)}</View>
+   <View><Pressable onPress={browse} style={[styles.between,{minHeight:44}]}><T kind="title">Trending on Solana</T><T kind="label" color={c.action}>See all →</T></Pressable>
+    {tokens.data?.items.slice(0,5).map(t=><TokenRow key={t.mint} token={t} open={research}/>)}
+    {tokens.data?<DataSource name="Powered by GeckoTerminal" url={tokens.data.sourceUrl} when={tokens.data.observedAt} stale={!!tokens.error}/>:<T color={c.muted}>{tokens.error?'Pools unavailable. Pull down to retry.':'Loading pools…'}</T>}
+   </View>
+   <View><T kind="title">Watchlist</T>{watch?.items.map(m=><MarketRow key={m.id} market={m} onPress={()=>onOpen(m)}/>)}{watch?<DataSource name={watch.attribution} url={watch.sourceUrl} when={watch.observedAt}/>:<T color={c.muted}>Star coins in Global markets to track them here.</T>}</View>
+ </ScrollView>
 }

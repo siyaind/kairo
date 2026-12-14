@@ -18,7 +18,7 @@ import kotlin.concurrent.thread
 
 private const val SOL = "So11111111111111111111111111111111111111112"
 private const val SKR = "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3"
-private const val API = "https://kairo-seeker-api.vercel.app/v1/"
+private const val API = "https://kairo-six-swart.vercel.app/v1/"
 private val providers = mapOf("Radar" to RadarWidget::class.java, "Pulse" to PulseWidget::class.java,
     "Brief" to BriefWidget::class.java, "Quick" to QuickWidget::class.java, "Skr" to SkrWidget::class.java)
 

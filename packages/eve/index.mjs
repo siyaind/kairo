@@ -167,7 +167,7 @@ export function answerEve({ scope, query: input, market, portfolio, fees, drafts
   const result = output(scope.mode)
   if (query.action === 'portfolio') {
     if (!portfolio) {
-      result.summary = say('Open a funded Demo ledger or a connected portfolio to read its balances.', 'शेष राशि देखने के लिए डेमो खाता या जुड़ा हुआ पोर्टफोलियो खोलें।')
+      result.summary = say('Connect a wallet and refresh your portfolio to read mainnet balances.', 'शेष राशि देखने के लिए अपना वॉलेट जोड़ें।')
       return result
     }
     evidence(decimal(portfolio.cashUsdc) && Number.isSafeInteger(portfolio.assetCount) && portfolio.assetCount >= 0)
